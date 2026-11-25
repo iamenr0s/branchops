@@ -1,12 +1,13 @@
 import "server-only";
 import type { PRDataSource } from "@/lib/data-source/types";
 import { DemoDataSource } from "@/lib/demo/data-source";
+import { GitHubDataSource } from "@/lib/github/data-source";
+import { getRequestContext, UnauthenticatedError, type RequestContext } from "@/server/context";
 
-export function isDemoMode(): boolean {
-  return process.env.DEMO_MODE !== "false";
-}
-
-/** Picks the data source for the current request. GitHubDataSource is wired in Phase 2. */
-export async function getDataSource(): Promise<PRDataSource> {
-  return new DemoDataSource();
+/** Picks the data source for the current request (ADR-001). Components never see which one it is. */
+export async function getDataSource(ctx?: RequestContext): Promise<PRDataSource> {
+  const context = ctx ?? (await getRequestContext());
+  if (context.mode === "demo") return new DemoDataSource();
+  if (context.mode === "github") return new GitHubDataSource(context.userId);
+  throw new UnauthenticatedError();
 }

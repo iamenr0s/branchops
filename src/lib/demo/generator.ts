@@ -91,21 +91,29 @@ function repo(
     requiredChecks: ["build", "test"],
     requireConversationResolution: false,
     requireUpToDate: false,
+    included: true,
+    favourite: false,
+    group: null,
+    importance: 1,
     ...opts,
   };
 }
 
 const REPOSITORIES: Repository[] = [
   repo("acme-corp", "web-app", {
+    favourite: true,
+    group: "Product",
+    importance: 3,
     requiredApprovals: 2,
     requiredChecks: ["build", "test", "lint"],
     requireConversationResolution: true,
     allowedMergeMethods: ["SQUASH"],
   }),
-  repo("acme-corp", "api-gateway", { requireUpToDate: true, allowedMergeMethods: ["MERGE", "SQUASH"] }),
+  repo("acme-corp", "api-gateway", { favourite: true, group: "Product", importance: 2, requireUpToDate: true, allowedMergeMethods: ["MERGE", "SQUASH"] }),
   repo("acme-corp", "design-system", { isPrivate: false, requiredChecks: ["test", "visual-regression"] }),
-  repo("nimbus-labs", "data-pipeline", { requiredChecks: ["ci"], allowedMergeMethods: ["REBASE", "SQUASH"] }),
+  repo("nimbus-labs", "data-pipeline", { group: "Platform", requiredChecks: ["ci"], allowedMergeMethods: ["REBASE", "SQUASH"] }),
   repo("nimbus-labs", "infra", {
+    group: "Platform",
     requiredApprovals: 2,
     requiredChecks: ["terraform-plan"],
     requireConversationResolution: true,

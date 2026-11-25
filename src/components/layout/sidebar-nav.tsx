@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { LayoutDashboard } from "lucide-react";
+import { Building2, FolderGit2, LayoutDashboard, Star, User, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
@@ -44,6 +44,9 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
   const params = useSearchParams();
   const { data } = usePulls();
   const activeView = pathname === "/" ? (params.get("view") ?? "all") : null;
+  // A single org/repo param (and nothing else) is the "switched to" state for that entry.
+  const onlyParam = (key: string, value: string) => pathname === "/" && params.size === 1 && params.get(key) === value;
+  const favourites = data?.repositories.filter((r) => r.favourite && r.included) ?? [];
   const counts = useMemo(
     () =>
       data
@@ -70,6 +73,34 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
             collapsed={collapsed}
           />
         ))}
+      </div>
+      {data && data.organisations.length > 0 ? (
+        <div className="flex flex-col gap-0.5">
+          {!collapsed ? <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">Organisations</p> : null}
+          {data.organisations.map((o) => (
+            <NavItem
+              key={o.login}
+              href={`/?org=${encodeURIComponent(o.login)}`}
+              label={o.name}
+              icon={o.kind === "ORGANIZATION" ? Building2 : User}
+              active={onlyParam("org", o.login)}
+              collapsed={collapsed}
+            />
+          ))}
+        </div>
+      ) : null}
+      {favourites.length > 0 ? (
+        <div className="flex flex-col gap-0.5">
+          {!collapsed ? <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">Favourites</p> : null}
+          {favourites.map((r) => (
+            <NavItem key={r.id} href={`/?repo=${encodeURIComponent(r.fullName)}`} label={r.fullName} icon={Star} active={onlyParam("repo", r.fullName)} collapsed={collapsed} />
+          ))}
+        </div>
+      ) : null}
+      <div className="flex flex-col gap-0.5">
+        {!collapsed ? <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">Settings</p> : null}
+        <NavItem href="/settings/accounts" label="Accounts" icon={Users} active={pathname === "/settings/accounts"} collapsed={collapsed} />
+        <NavItem href="/settings/repositories" label="Repositories" icon={FolderGit2} active={pathname === "/settings/repositories"} collapsed={collapsed} />
       </div>
     </nav>
   );

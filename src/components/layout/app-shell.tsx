@@ -5,6 +5,7 @@ import { Command, GitPullRequestArrow, Keyboard, Menu, PanelLeftClose, PanelLeft
 import { Suspense, useCallback, useState } from "react";
 import { CommandPalette } from "@/components/command-palette/command-palette";
 import { ShortcutsDialog } from "@/components/command-palette/shortcuts-dialog";
+import { AccountMenu } from "@/components/layout/account-menu";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import { GLOBAL_SEARCH_ID, GlobalSearch } from "@/components/layout/global-search";
 import { RefreshButton } from "@/components/layout/refresh-button";
@@ -27,7 +28,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, canLeaveDemo }: { children: React.ReactNode; canLeaveDemo: boolean }) {
   const [collapsed, setCollapsed] = useLocalStorage(PREF_KEYS.sidebarCollapsed, false);
   const [density, setDensity] = useLocalStorage<Density>(PREF_KEYS.density, "compact");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -110,6 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Keyboard className="size-4" aria-hidden />
             </Button>
             <ThemeToggle />
+            {data ? <AccountMenu viewer={data.viewer} mode={data.mode} canLeaveDemo={canLeaveDemo} /> : null}
           </div>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>

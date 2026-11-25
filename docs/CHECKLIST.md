@@ -22,18 +22,18 @@ Tick an item only when it works end-to-end, including in demo mode. Spec referen
 
 ## Phase 2 — GitHub auth, repository discovery, live sync
 
-- [ ] Auth.js with GitHub provider; session stored in DB; demo mode available without sign-in
-- [ ] GitHub App support: installation discovery, installation tokens (server-only), user-to-server tokens for user-attributed actions
-- [ ] Token encryption at rest (AES-256-GCM) with key rotation notes
-- [ ] Multiple GitHub accounts per user; organisation switching
-- [ ] Automatic repository discovery; include/exclude; favourites; repository groups (§7)
-- [ ] `GitHubDataSource`: batched GraphQL PR queries with pagination
-- [ ] Rate-limit tracking, exponential backoff with jitter, request de-duplication
-- [ ] Webhook endpoint with `X-Hub-Signature-256` verification and delivery de-duplication
-- [ ] Polling fallback with configurable interval
-- [ ] TanStack Query caching; automatic + manual refresh
-- [ ] Integration tests with mocked GitHub
-- [ ] `/verify` green + security-reviewer pass
+- [x] Auth.js with GitHub provider; session stored in DB; demo mode available without sign-in
+- [x] GitHub App support: installation discovery, installation tokens (server-only), user-to-server tokens for user-attributed actions
+- [x] Token encryption at rest (AES-256-GCM) with key rotation notes
+- [x] Multiple GitHub accounts per user; organisation switching
+- [x] Automatic repository discovery; include/exclude; favourites; repository groups (§7)
+- [x] `GitHubDataSource`: batched GraphQL PR queries with pagination
+- [x] Rate-limit tracking, exponential backoff with jitter, request de-duplication
+- [x] Webhook endpoint with `X-Hub-Signature-256` verification and delivery de-duplication
+- [x] Polling fallback with configurable interval
+- [x] TanStack Query caching; automatic + manual refresh
+- [x] Integration tests with mocked GitHub
+- [x] `/verify` green + security-reviewer pass
 
 ## Phase 3 — PR details, code review, individual actions
 

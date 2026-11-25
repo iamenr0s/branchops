@@ -42,6 +42,31 @@ shadcn/ui components are generated with the CLI and import `cn` from shadcn's `c
 ### ADR-010: UI preferences are per-browser
 Density, column visibility, grouping, page size and sidebar state are stored in `localStorage` (`src/lib/preferences.ts`); they are conveniences, not data. Saved views (Phase 4) are persisted in Postgres.
 
+## Phase 2 decisions
+
+### ADR-011: Live reads use each user's own user-to-server token (refines ADR-003)
+Sign-in uses the GitHub App's OAuth credentials (Auth.js GitHub provider, database sessions). The resulting user access token (`ghu_`, 8 h, refreshable for 6 months) is the credential for every live read and for discovery, so GitHub itself enforces the intersection of the user's and the app's access — no app-level token can leak another user's repositories into a dashboard. Installation tokens (`src/lib/github/app.ts`) are reserved for background work not attributed to a user. Auth.js would store raw tokens on `Account`; the adapter is wrapped so they are dropped there and kept only encrypted on `GitHubAccount`. Refresh tokens are single-use, so refreshes are serialised per account and the new pair is written in one update.
+
+### ADR-012: Multiple GitHub accounts per user
+Signing in again while signed in (`prompt=select_account`) links another GitHub identity to the same user; each `GitHubAccount` keeps its own tokens, installations and discovered repositories (`GitHubAccountRepository`). A repository visible to several accounts is queried once, with the earliest-connected account. Organisation switching is a filter (`?org=`) exposed in the sidebar and on the Accounts page, so it composes with every view.
+
+### ADR-013: Token encryption and key rotation
+AES-256-GCM, format `v1.<keyId>.<iv>.<tag>.<ct>`, with the owner/purpose bound as AAD (`github-account:<userId>:<githubUserId>:access|refresh`) so ciphertexts cannot be swapped between rows or fields. `ENCRYPTION_KEYS` is an ordered key ring: the first key encrypts, all keys decrypt. **Rotation:** prepend a new key (`new:<key>,old:<key>`) and deploy; tokens are re-encrypted with the new key on their next write (every refresh, at most 8 h for expiring tokens); once no row uses the old id (`needsRotation()`), remove it. Losing all keys only forces users to reconnect GitHub.
+
+### ADR-014: Sync: per-user server cache, webhooks invalidate, polling refreshes
+`GitHubDataSource.listPullRequests` reads through a per-user in-memory cache (`src/server/cache.ts`, 60 s TTL, in-flight de-duplication; never shared between users). Batched GraphQL queries cover 8 repositories per request (open PRs paginated 50 at a time, plus the 30 most recently closed). Webhooks (`/api/webhooks/github`) verify `X-Hub-Signature-256` over the raw body, de-duplicate on `X-GitHub-Delivery` (`WebhookDelivery`, removed again if processing fails so a redelivery is not skipped), invalidate every cached user whose repository set contains the event's repository, and force rediscovery on `installation*` events. Because GitHub does not redeliver failed webhooks, an in-process poller (`src/instrumentation.ts` → `src/server/jobs/poll.ts`, `POLL_INTERVAL_SECONDS`) refreshes the caches of users active in the last 30 minutes. Manual refresh (`R`) calls `POST /api/sync` (same-origin only) to drop the user's cache before refetching.
+*Revisit* when running more than one replica: the cache, poller and rate-limit snapshots are per process; move them to Postgres/Redis and a single job runner.
+
+### ADR-015: Rate limits and retries
+Every request goes through one Octokit `request` hook (`src/lib/github/client.ts`): rate-limit headers are recorded per credential owner (shown on the Accounts page), identical concurrent reads are de-duplicated, and the pure policy in `backoff.ts` retries network errors and 5xx with full-jitter exponential backoff, honours `retry-after` and `x-ratelimit-reset`, waits ≥ 60 s on unguided secondary limits, and gives up (typed `RATE_LIMITED` with the wait) rather than hold a request open longer than 20 s. GraphQL primary-limit errors arrive as HTTP 200 and are detected in the body. Errors become `GitHubError` with redacted detail; only the fixed `userMessage` reaches the browser.
+
+### ADR-016: Repository settings are per user and enforced in the data source
+Include/exclude, favourite, group and importance live in `RepoSettings`/`RepoGroup` keyed by user. `updateRepositorySettings` only touches repositories linked to one of the caller's accounts (data isolation in the data source, not the UI). Excluded repositories are still listed in settings but never queried. Settings writes go through server actions with zod validation and an audit entry; they skip the idempotency-key and live-revalidation steps of ADR-002 because they only write our own database and are set-to-value idempotent. In demo mode the same actions mutate the in-memory store and write simulated audit entries.
+
+### ADR-017: Phase 2 security review outcomes
+Fixed: the poller no longer extends a user's activity (only user reads do) and sign-out drops the user's cache, so background syncing stops within 30 minutes of the last visit and immediately on sign-out; the webhook body is read as a capped stream (chunked uploads cannot bypass the 5 MB limit) and HMAC-verified over raw bytes; `github_app_authorization` `revoked` deletes that GitHub user's stored tokens; `/api/sync` requires a matching `Origin`.
+Accepted for now (single self-hosted instance, see ADR-014): repository names can stay listed up to 6 h after access is lost (PR contents are still protected because reads use the user's own token; installation events force rediscovery sooner); the refresh-token lock is per process; the demo store is shared by all demo visitors. No "disconnect account" action yet; revoking the app on GitHub removes the tokens. Production must set `AUTH_URL` (Auth.js `trustHost` is on for self-hosting behind a proxy).
+
 ## Open questions
 
 - No compose provider (docker-compose/podman-compose) is installed on the dev machine; Postgres runs via `podman run` locally. Compose itself is exercised in Phase 5.

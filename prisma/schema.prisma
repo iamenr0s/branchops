@@ -34,7 +34,7 @@ model User {
   idempotencyKeys         IdempotencyKey[]
 }
 
-/// Auth.js account link. Token columns hold AES-256-GCM ciphertext, never plaintext.
+/// Auth.js account link. Token columns are always NULL: tokens live only encrypted on GitHubAccount (ADR-011).
 model Account {
   id                String  @id @default(cuid())
   userId            String
@@ -87,11 +87,14 @@ model GitHubAccount {
   refreshTokenEnc       String?   @db.Text
   tokenExpiresAt        DateTime?
   refreshTokenExpiresAt DateTime?
+  /// Last successful repository discovery; null forces rediscovery (e.g. after an installation webhook).
+  discoveredAt          DateTime?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
   user          User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
   installations GitHubAccountInstallation[]
+  repositories  GitHubAccountRepository[]
 
   @@unique([userId, githubUserId])
 }
@@ -125,6 +128,19 @@ model GitHubAccountInstallation {
   @@id([githubAccountId, installationId])
 }
 
+/// Repositories a connected account can access (from GET /user/installations/{id}/repositories).
+/// Reads always use that account's own token, so GitHub enforces access; this only says what to query.
+model GitHubAccountRepository {
+  githubAccountId String
+  repositoryId    String
+
+  githubAccount GitHubAccount @relation(fields: [githubAccountId], references: [id], onDelete: Cascade)
+  repository    Repository    @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@id([githubAccountId, repositoryId])
+  @@index([repositoryId])
+}
+
 model Repository {
   id             String    @id @default(cuid())
   githubRepoId   Int       @unique
@@ -139,8 +155,9 @@ model Repository {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  installation Installation?  @relation(fields: [installationId], references: [id], onDelete: SetNull)
+  installation Installation?             @relation(fields: [installationId], references: [id], onDelete: SetNull)
   settings     RepoSettings[]
+  accounts     GitHubAccountRepository[]
 
   @@index([owner])
 }

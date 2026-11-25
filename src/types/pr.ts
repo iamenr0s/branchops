@@ -46,6 +46,34 @@ export interface Repository {
   requiredChecks: string[];
   requireConversationResolution: boolean;
   requireUpToDate: boolean;
+  // Per-user settings (§7).
+  included: boolean;
+  favourite: boolean;
+  group: string | null;
+  /** Repository importance used by the priority score (1 = normal). */
+  importance: number;
+}
+
+export interface RepoSettingsPatch {
+  included?: boolean;
+  favourite?: boolean;
+  group?: string | null;
+  importance?: number;
+}
+
+export interface InstallationSummary {
+  login: string;
+  kind: "ORGANIZATION" | "USER";
+  repositoryCount: number;
+}
+
+/** A connected GitHub identity (or the simulated demo identity). */
+export interface Connection {
+  login: string;
+  avatarUrl: string | null;
+  installations: InstallationSummary[];
+  rateLimit: { remaining: number; limit: number; resetAt: string } | null;
+  lastDiscoveredAt: string | null;
 }
 
 export interface Label {
