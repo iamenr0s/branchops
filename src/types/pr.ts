@@ -1,4 +1,5 @@
 // Domain types shared by server and client. Dates are ISO strings so values serialise unchanged.
+import type { SavedView, ScoringRules } from "@/types/settings";
 
 export type ReviewDecision = "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | "NONE";
 export type CIStatus = "SUCCESS" | "FAILURE" | "PENDING" | "NONE";
@@ -105,6 +106,8 @@ export interface PullRequest {
   /** True when the head branch is behind the base branch. */
   isBehind: boolean;
   unresolvedThreads: number;
+  /** Conversation and review-thread comments (drives "new comment" notifications). */
+  commentCount: number;
   additions: number;
   deletions: number;
   changedFiles: number;
@@ -135,5 +138,8 @@ export interface PullsPayload {
   organisations: Organisation[];
   repositories: Repository[];
   pullRequests: PullRequest[];
+  /** The user's saved views and priority-score rules (per user, from our database or the demo store). */
+  savedViews: SavedView[];
+  scoring: ScoringRules;
   fetchedAt: string;
 }

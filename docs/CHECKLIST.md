@@ -51,16 +51,16 @@ Tick an item only when it works end-to-end, including in demo mode. Spec referen
 
 ## Phase 4 — Bulk operations, saved views, notifications, prioritisation
 
-- [ ] Bulk: merge eligible, approve eligible, assign reviewers, apply labels, close, update branches
-- [ ] Confirmation modal listing affected PRs, eligibility and blockers
-- [ ] Eligibility revalidated immediately before each execution; per-PR success/failure results
-- [ ] Custom views: create, rename, save, delete (persisted)
-- [ ] Smart categories (§8) + transparent priority score with breakdown tooltip
-- [ ] Configurable scoring rules and repository importance
-- [ ] In-app notification centre for all events in §10
-- [ ] Notification preferences; Slack and Microsoft Teams webhooks (with simulated delivery in demo mode)
-- [ ] Tests for scoring, bulk eligibility, notification routing
-- [ ] `/verify` green + security-reviewer + ui-reviewer pass
+- [x] Bulk: merge eligible, approve eligible, assign reviewers, apply labels, close, update branches
+- [x] Confirmation modal listing affected PRs, eligibility and blockers
+- [x] Eligibility revalidated immediately before each execution; per-PR success/failure results
+- [x] Custom views: create, rename, save, delete (persisted)
+- [x] Smart categories (§8) + transparent priority score with breakdown tooltip
+- [x] Configurable scoring rules and repository importance
+- [x] In-app notification centre for all events in §10
+- [x] Notification preferences; Slack and Microsoft Teams webhooks (with simulated delivery in demo mode)
+- [x] Tests for scoring, bulk eligibility, notification routing
+- [x] `/verify` green + security-reviewer + ui-reviewer pass
 
 ## Phase 5 — Analytics, testing, hardening, deployment
 

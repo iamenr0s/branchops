@@ -6,6 +6,7 @@ import { Suspense, useCallback, useState } from "react";
 import { CommandPalette } from "@/components/command-palette/command-palette";
 import { ShortcutsDialog } from "@/components/command-palette/shortcuts-dialog";
 import { AccountMenu } from "@/components/layout/account-menu";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import { GLOBAL_SEARCH_ID, GlobalSearch } from "@/components/layout/global-search";
 import { RefreshButton } from "@/components/layout/refresh-button";
@@ -107,6 +108,7 @@ export function AppShell({ children, canLeaveDemo }: { children: React.ReactNode
               <Command className="size-4" aria-hidden />
             </Button>
             <RefreshButton />
+            <NotificationBell />
             <Button variant="ghost" size="icon" className="size-8" onClick={() => setShortcutsOpen(true)} aria-label="Keyboard shortcuts (?)">
               <Keyboard className="size-4" aria-hidden />
             </Button>

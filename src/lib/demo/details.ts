@@ -254,6 +254,7 @@ export function executeDemoAction(store: DemoDataset, prId: string, action: Pull
     case "review": {
       const state = action.event === "APPROVE" ? "APPROVED" : action.event === "REQUEST_CHANGES" ? "CHANGES_REQUESTED" : "COMMENTED";
       extra.reviews.push({ id: crypto.randomUUID(), author: me, state, body: action.body, submittedAt: now });
+      if (action.body.trim()) pr.commentCount++;
       pr.requestedReviewers = pr.requestedReviewers.filter((r) => r !== viewer);
       ev("REVIEWED", state.toLowerCase().replace("_", " "));
       message = action.event === "APPROVE" ? "Approved" : action.event === "REQUEST_CHANGES" ? "Changes requested" : "Review comment submitted";
@@ -261,6 +262,7 @@ export function executeDemoAction(store: DemoDataset, prId: string, action: Pull
     }
     case "comment":
       extra.comments.push({ id: crypto.randomUUID(), author: me, body: action.body, createdAt: now });
+      pr.commentCount++;
       ev("COMMENTED");
       message = "Comment added";
       break;

@@ -12,8 +12,10 @@ import { RelativeTime } from "@/components/shared/relative-time";
 import { ReviewStatus } from "@/components/shared/review-status";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CI_ORDER, READINESS_ORDER, REVIEW_ORDER, CI_DISPLAY, REVIEW_DISPLAY, READINESS_DISPLAY } from "@/lib/pr/display";
 import { mergeReadiness } from "@/lib/pr/status";
+import { CATEGORY_LABEL, CATEGORY_ORDER, type Category, type PriorityScore } from "@/lib/scoring/score";
 import type { FilterState } from "@/lib/validation/filters";
 import type { PullRequest } from "@/types/pr";
 
@@ -23,12 +25,14 @@ const byOrder = <T,>(order: T[]) => (a: Row<PrFeatures, PullRequest>, b: Row<PrF
 export const COLUMN_LABELS: Record<string, string> = {
   repo: "Repository",
   org: "Organisation",
+  priority: "Priority",
   title: "Pull request",
   author: "Author",
   branches: "Branches",
   review: "Review",
   ci: "CI/CD",
   readiness: "Merge readiness",
+  category: "Category",
   conflicts: "Conflicts",
   conversations: "Conversations",
   changes: "Changes",
@@ -42,11 +46,41 @@ export const GROUP_VALUE_LABEL: Record<string, (v: unknown) => string> = {
   review: (v) => REVIEW_DISPLAY[v as PullRequest["reviewDecision"]].label,
   ci: (v) => CI_DISPLAY[v as PullRequest["ciStatus"]].label,
   readiness: (v) => READINESS_DISPLAY[v as ReturnType<typeof mergeReadiness>].label,
+  category: (v) => CATEGORY_LABEL[v as Category],
 };
+
+/** Per-PR prioritisation computed once per data refresh (see src/lib/scoring). */
+export type PrScores = Map<string, PriorityScore & { category: Category }>;
+
+function PriorityCell({ score }: { score: PriorityScore | undefined }) {
+  if (!score) return null;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" className="rounded px-1 font-mono text-xs tabular-nums outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Priority ${score.score}, show breakdown`}>
+          {score.score}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="right" className="text-xs">
+        <p className="mb-1 font-medium">Priority {score.score}</p>
+        {score.parts.length === 0 ? <p>No factors apply</p> : null}
+        <ul>
+          {score.parts.map((p) => (
+            <li key={p.label} className="flex justify-between gap-4">
+              <span>{p.label}</span>
+              <span className="tabular-nums">{p.points > 0 ? `+${p.points}` : p.points}</span>
+            </li>
+          ))}
+        </ul>
+        {score.multiplier !== 1 ? <p className="mt-1 border-t pt-1">× {score.multiplier} repository importance</p> : null}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 const helper = createColumnHelper<PrFeatures, PullRequest>();
 
-export function buildColumns(now: Date, onPatchFilters: (p: Partial<FilterState>) => void) {
+export function buildColumns(now: Date, onPatchFilters: (p: Partial<FilterState>) => void, scores: PrScores) {
   return helper.columns([
     helper.display({
       id: "select",
@@ -90,6 +124,13 @@ export function buildColumns(now: Date, onPatchFilters: (p: Partial<FilterState>
         );
       },
     }),
+    helper.accessor((pr) => scores.get(pr.id)?.score ?? 0, {
+      id: "priority",
+      header: "Priority",
+      enableGrouping: false,
+      sortDescFirst: true,
+      cell: ({ row }) => <PriorityCell score={scores.get(row.original.id)} />,
+    }),
     helper.accessor((pr) => pr.author.login, {
       id: "author",
       header: "Author",
@@ -129,6 +170,12 @@ export function buildColumns(now: Date, onPatchFilters: (p: Partial<FilterState>
       header: "Merge readiness",
       sortFn: byOrder(READINESS_ORDER),
       cell: ({ getValue }) => <ReadinessBadge readiness={getValue<ReturnType<typeof mergeReadiness>>()} />,
+    }),
+    helper.accessor((pr) => scores.get(pr.id)?.category ?? "waiting", {
+      id: "category",
+      header: "Category",
+      sortFn: byOrder(CATEGORY_ORDER),
+      cell: ({ getValue }) => <span className="text-xs whitespace-nowrap">{CATEGORY_LABEL[getValue<Category>()]}</span>,
     }),
     helper.accessor((pr) => (pr.mergeable === "CONFLICTING" ? 1 : 0), {
       id: "conflicts",

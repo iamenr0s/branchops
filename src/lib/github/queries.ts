@@ -17,7 +17,8 @@ export const PR_FRAGMENT = `fragment pr on PullRequest {
   reviewRequests(first: 10) { nodes { requestedReviewer { __typename ... on User { login } ... on Bot { login } ... on Team { combinedSlug } } } }
   latestOpinionatedReviews(first: 20) { nodes { state author { login } } }
   firstReview: reviews(first: 1) { nodes { submittedAt } }
-  reviewThreads(first: 100) { nodes { isResolved } }
+  commentTotal: comments { totalCount }
+  reviewThreads(first: 100) { nodes { isResolved comments { totalCount } } }
   commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
 }`;
 
@@ -91,7 +92,8 @@ export interface GqlPullRequest {
   reviewRequests: { nodes: Array<{ requestedReviewer: { __typename: string; login?: string; combinedSlug?: string } | null } | null> } | null;
   latestOpinionatedReviews: { nodes: Array<{ state: string; author: { login: string } | null } | null> } | null;
   firstReview: { nodes: Array<{ submittedAt: string | null } | null> } | null;
-  reviewThreads: { nodes: Array<{ isResolved: boolean } | null> } | null;
+  commentTotal?: { totalCount: number } | null;
+  reviewThreads: { nodes: Array<{ isResolved: boolean; comments?: { totalCount: number } | null } | null> } | null;
   commits: { nodes: Array<{ commit: { statusCheckRollup: { state: string } | null } } | null> } | null;
 }
 

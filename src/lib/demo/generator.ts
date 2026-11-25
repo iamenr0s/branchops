@@ -363,6 +363,8 @@ export function generateDemoData(now: Date = new Date(), seed: number = DEMO_SEE
       mergeStateStatus: d.state === "OPEN" ? simulateMergeStateStatus(inputs, d.repo) : "CLEAN",
       isBehind: d.isBehind,
       unresolvedThreads: d.unresolvedThreads,
+      // Derived without the PRNG so existing seeded data stays identical.
+      commentCount: d.unresolvedThreads * 2 + approvals,
       additions: d.additions,
       deletions: d.deletions,
       changedFiles: d.changedFiles,

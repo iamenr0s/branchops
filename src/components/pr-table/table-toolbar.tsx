@@ -13,6 +13,7 @@ export const GROUP_OPTIONS = [
   ["repo", "Repository"],
   ["org", "Organisation"],
   ["author", "Author"],
+  ["category", "Category"],
   ["readiness", "Merge readiness"],
   ["review", "Review status"],
   ["ci", "CI status"],

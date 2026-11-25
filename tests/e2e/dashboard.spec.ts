@@ -25,7 +25,7 @@ test.describe("demo dashboard", () => {
     await expect(page).toHaveURL(/view=failed-checks/);
     await expect(card).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("tbody tr")).toHaveCount(count);
-    await expect(page.locator("tbody").getByText("Failing")).toHaveCount(count);
+    await expect(page.locator("tbody").getByText("Failing", { exact: true })).toHaveCount(count);
   });
 
   test("search filters instantly and shows an empty state", async ({ page }) => {

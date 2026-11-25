@@ -12,8 +12,8 @@ import {
 import { cn } from "cn";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, GitPullRequest } from "lucide-react";
 import { useMemo, useState } from "react";
-import { buildColumns, GROUP_VALUE_LABEL } from "@/components/pr-table/columns";
-import { SelectionBar } from "@/components/pr-table/selection-bar";
+import { buildColumns, GROUP_VALUE_LABEL, type PrScores } from "@/components/pr-table/columns";
+import { SelectionBar, type BulkOptions } from "@/components/pr-table/selection-bar";
 import { PAGE_SIZES, TablePagination } from "@/components/pr-table/table-pagination";
 import { prTableFeatures } from "@/components/pr-table/table-features";
 import { GROUP_OPTIONS, TableToolbar, type GroupBy } from "@/components/pr-table/table-toolbar";
@@ -35,12 +35,19 @@ export function PrTable({
   filters,
   onPatchFilters,
   onClearFilters,
+  scores,
+  bulk,
+  title,
 }: {
   rows: PullRequest[];
   now: Date;
   filters: FilterState;
   onPatchFilters: (p: Partial<FilterState>) => void;
   onClearFilters: () => void;
+  scores: PrScores;
+  bulk: BulkOptions;
+  /** Heading override, e.g. the name of the saved view being shown. */
+  title?: string;
 }) {
   const [density, setDensity] = useLocalStorage<Density>(PREF_KEYS.density, "compact");
   const [visibility, setVisibility] = useLocalStorage<ColumnVisibilityState>(PREF_KEYS.columns, { org: false });
@@ -63,7 +70,7 @@ export function PrTable({
 
   const grouping = useMemo(() => (groupBy === "none" ? [] : [groupBy]), [groupBy]);
   const pageIndex = Math.min(rawPageIndex, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
-  const columns = useMemo(() => buildColumns(now, onPatchFilters), [now, onPatchFilters]);
+  const columns = useMemo(() => buildColumns(now, onPatchFilters, scores), [now, onPatchFilters, scores]);
   const table = useTable({
     features: prTableFeatures,
     data: rows,
@@ -101,7 +108,7 @@ export function PrTable({
     <section className="flex flex-col gap-2" aria-label="Pull requests">
       <TableToolbar
         table={table}
-        title={VIEWS[filters.view].label}
+        title={title ?? VIEWS[filters.view].label}
         total={rows.length}
         groupBy={groupBy}
         onGroupBy={(g) => {
@@ -112,7 +119,7 @@ export function PrTable({
         density={density}
         onDensity={setDensity}
       />
-      <SelectionBar selected={selected} onClear={() => setRowSelection({})} />
+      <SelectionBar selected={selected} onClear={() => setRowSelection({})} bulk={bulk} />
       <div className="rounded-md border">
         <Table className="text-sm">
           <TableHeader>

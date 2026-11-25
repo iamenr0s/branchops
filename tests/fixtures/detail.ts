@@ -26,6 +26,7 @@ export function prFixture(overrides: Partial<PullRequest> = {}): PullRequest {
     mergeStateStatus: "CLEAN",
     isBehind: false,
     unresolvedThreads: 0,
+    commentCount: 0,
     additions: 10,
     deletions: 2,
     changedFiles: 3,
