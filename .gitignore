@@ -16,6 +16,7 @@ next-env.d.ts
 
 .claude/
 CLAUDE.md
+AGENT.md
 
 .DS_Store
 src/generated/
