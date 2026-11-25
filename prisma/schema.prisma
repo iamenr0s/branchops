@@ -1,0 +1,319 @@
+// PR Command Centre — persistent settings. PR data itself lives in GitHub (or the demo store), never here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Auth.js ----------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts                Account[]
+  sessions                Session[]
+  githubAccounts          GitHubAccount[]
+  repoSettings            RepoSettings[]
+  repoGroups              RepoGroup[]
+  savedViews              SavedView[]
+  scoringConfig           ScoringConfig?
+  notificationPreferences NotificationPreference[]
+  notifications           Notification[]
+  webhookTargets          WebhookTarget[]
+  auditLogs               AuditLog[]
+  idempotencyKeys         IdempotencyKey[]
+}
+
+/// Auth.js account link. Token columns hold AES-256-GCM ciphertext, never plaintext.
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------- GitHub ----------
+
+/// A GitHub identity connected by a user (a user may connect several). Tokens are encrypted at rest.
+model GitHubAccount {
+  id                    String    @id @default(cuid())
+  userId                String
+  githubUserId          Int
+  login                 String
+  avatarUrl             String?
+  accessTokenEnc        String    @db.Text
+  refreshTokenEnc       String?   @db.Text
+  tokenExpiresAt        DateTime?
+  refreshTokenExpiresAt DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user          User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  installations GitHubAccountInstallation[]
+
+  @@unique([userId, githubUserId])
+}
+
+enum InstallationTargetType {
+  USER
+  ORGANIZATION
+}
+
+model Installation {
+  id                   String                 @id @default(cuid())
+  githubInstallationId Int                    @unique
+  accountLogin         String
+  accountType          InstallationTargetType
+  suspendedAt          DateTime?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+
+  repositories Repository[]
+  accounts     GitHubAccountInstallation[]
+}
+
+/// Which connected GitHub accounts can see which installations — the basis of data isolation.
+model GitHubAccountInstallation {
+  githubAccountId String
+  installationId  String
+
+  githubAccount GitHubAccount @relation(fields: [githubAccountId], references: [id], onDelete: Cascade)
+  installation  Installation  @relation(fields: [installationId], references: [id], onDelete: Cascade)
+
+  @@id([githubAccountId, installationId])
+}
+
+model Repository {
+  id             String    @id @default(cuid())
+  githubRepoId   Int       @unique
+  installationId String?
+  owner          String
+  name           String
+  fullName       String
+  isPrivate      Boolean   @default(false)
+  archived       Boolean   @default(false)
+  defaultBranch  String    @default("main")
+  lastSyncedAt   DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  installation Installation?  @relation(fields: [installationId], references: [id], onDelete: SetNull)
+  settings     RepoSettings[]
+
+  @@index([owner])
+}
+
+model RepoGroup {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  settings RepoSettings[]
+
+  @@unique([userId, name])
+}
+
+/// Per-user repository preferences: inclusion, favourite, grouping, scoring importance.
+model RepoSettings {
+  id           String  @id @default(cuid())
+  userId       String
+  repositoryId String
+  included     Boolean @default(true)
+  favourite    Boolean @default(false)
+  importance   Int     @default(1)
+  groupId      String?
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  group      RepoGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, repositoryId])
+}
+
+// ---------- Views, scoring, notifications ----------
+
+model SavedView {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  /// Serialised filter state (validated with zod on read and write).
+  filters   Json
+  sort      Json?
+  columns   Json?
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+}
+
+model ScoringConfig {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  /// Weights and thresholds (validated with zod).
+  rules     Json
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum NotificationEvent {
+  REVIEW_REQUESTED
+  APPROVED
+  CHECKS_FAILED
+  READY_TO_MERGE
+  MERGE_CONFLICT
+  NEW_COMMENT
+  STALE
+}
+
+model NotificationPreference {
+  id     String            @id @default(cuid())
+  userId String
+  event  NotificationEvent
+  inApp  Boolean           @default(true)
+  slack  Boolean           @default(false)
+  teams  Boolean           @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, event])
+}
+
+enum WebhookTargetKind {
+  SLACK
+  TEAMS
+}
+
+/// Outgoing Slack/Teams webhook. The URL is a secret and is stored encrypted.
+model WebhookTarget {
+  id        String            @id @default(cuid())
+  userId    String
+  kind      WebhookTargetKind
+  urlEnc    String            @db.Text
+  enabled   Boolean           @default(true)
+  createdAt DateTime          @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind])
+}
+
+model Notification {
+  id        String            @id @default(cuid())
+  userId    String
+  event     NotificationEvent
+  prKey     String
+  title     String
+  url       String?
+  dedupeKey String
+  readAt    DateTime?
+  createdAt DateTime          @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+}
+
+// ---------- Mutation safety ----------
+
+enum AuditResult {
+  SUCCESS
+  FAILURE
+  REJECTED
+}
+
+/// Append-only record of every write. Never stores tokens or repository content.
+model AuditLog {
+  id        String      @id @default(cuid())
+  userId    String?
+  actor     String
+  action    String
+  target    String
+  result    AuditResult
+  simulated Boolean     @default(false)
+  errorCode String?
+  metadata  Json?
+  createdAt DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+enum IdempotencyStatus {
+  PENDING
+  COMPLETED
+}
+
+model IdempotencyKey {
+  userId      String
+  key         String
+  action      String
+  requestHash String
+  status      IdempotencyStatus @default(PENDING)
+  result      Json?
+  createdAt   DateTime          @default(now())
+  expiresAt   DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@index([expiresAt])
+}
+
+model WebhookDelivery {
+  deliveryId     String    @id
+  event          String
+  installationId Int?
+  receivedAt     DateTime  @default(now())
+  processedAt    DateTime?
+}

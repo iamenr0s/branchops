@@ -4,21 +4,21 @@ Tick an item only when it works end-to-end, including in demo mode. Spec referen
 
 ## Phase 1 — Architecture, design system, working demo dashboard
 
-- [ ] Scaffold Next.js (App Router, TS strict, Tailwind, ESLint) with pnpm; scripts: dev, lint, typecheck, test, test:e2e, build, db:migrate, db:seed
-- [ ] shadcn/ui initialised; design tokens for status colours (success/failure/pending/draft); dark + light mode
-- [ ] docs/ARCHITECTURE.md: data flow, `PRDataSource` interface, demo vs live switch, caching strategy
-- [ ] Prisma schema v1 (users, accounts, GitHub installations, repositories, repo settings, saved views, scoring config, notification prefs, notifications, audit log, idempotency keys, webhook deliveries) + first migration
-- [ ] `PRDataSource` interface and factory; `DemoDataSource` implementation
-- [ ] Deterministic demo generator: ≥2 orgs, ≥5 repos, ≥10 developers, ≥50 PRs, mixed review/CI states, conflicts, Dependabot/Renovate, stale, drafts, merged this week (§13)
-- [ ] App shell: collapsible sidebar, header with global search, theme toggle, demo-mode banner
-- [ ] Summary cards (all 10 in §2); clicking a card filters the table
-- [ ] PR table with all columns (§3): sorting, pagination, column visibility, grouping, multi-select, density toggle
-- [ ] Instant search + advanced filters (§4)
-- [ ] Predefined views (§4)
-- [ ] Loading skeletons, empty states, error states, toasts
-- [ ] Command palette (Cmd/Ctrl+K) + keyboard shortcuts help
-- [ ] Unit tests for filters, generator invariants
-- [ ] `/verify` green
+- [x] Scaffold Next.js (App Router, TS strict, Tailwind, ESLint) with pnpm; scripts: dev, lint, typecheck, test, test:e2e, build, db:migrate, db:seed
+- [x] shadcn/ui initialised; design tokens for status colours (success/failure/pending/draft); dark + light mode
+- [x] docs/ARCHITECTURE.md: data flow, `PRDataSource` interface, demo vs live switch, caching strategy
+- [x] Prisma schema v1 (users, accounts, GitHub installations, repositories, repo settings, saved views, scoring config, notification prefs, notifications, audit log, idempotency keys, webhook deliveries) + first migration
+- [x] `PRDataSource` interface and factory; `DemoDataSource` implementation
+- [x] Deterministic demo generator: ≥2 orgs, ≥5 repos, ≥10 developers, ≥50 PRs, mixed review/CI states, conflicts, Dependabot/Renovate, stale, drafts, merged this week (§13)
+- [x] App shell: collapsible sidebar, header with global search, theme toggle, demo-mode banner
+- [x] Summary cards (all 10 in §2); clicking a card filters the table
+- [x] PR table with all columns (§3): sorting, pagination, column visibility, grouping, multi-select, density toggle
+- [x] Instant search + advanced filters (§4)
+- [x] Predefined views (§4)
+- [x] Loading skeletons, empty states, error states, toasts
+- [x] Command palette (Cmd/Ctrl+K) + keyboard shortcuts help
+- [x] Unit tests for filters, generator invariants
+- [x] `/verify` green
 
 ## Phase 2 — GitHub auth, repository discovery, live sync
 

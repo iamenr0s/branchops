@@ -1,0 +1,10 @@
+// localStorage keys for per-browser UI preferences.
+export const PREF_KEYS = {
+  sidebarCollapsed: "prcc.sidebar.collapsed",
+  density: "prcc.table.density",
+  columns: "prcc.table.columns",
+  groupBy: "prcc.table.groupBy",
+  pageSize: "prcc.table.pageSize",
+} as const;
+
+export type Density = "compact" | "comfortable";
