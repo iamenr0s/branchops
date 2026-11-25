@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Building2, FolderGit2, LayoutDashboard, Star, User, Users } from "lucide-react";
+import { Building2, FolderGit2, LayoutDashboard, ScrollText, Star, User, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
@@ -101,6 +101,7 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
         {!collapsed ? <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">Settings</p> : null}
         <NavItem href="/settings/accounts" label="Accounts" icon={Users} active={pathname === "/settings/accounts"} collapsed={collapsed} />
         <NavItem href="/settings/repositories" label="Repositories" icon={FolderGit2} active={pathname === "/settings/repositories"} collapsed={collapsed} />
+        <NavItem href="/settings/audit-log" label="Audit log" icon={ScrollText} active={pathname === "/settings/audit-log"} collapsed={collapsed} />
       </div>
     </nav>
   );

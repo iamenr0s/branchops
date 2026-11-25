@@ -37,17 +37,17 @@ Tick an item only when it works end-to-end, including in demo mode. Spec referen
 
 ## Phase 3 — PR details, code review, individual actions
 
-- [ ] Resizable side panel, URL-addressable (deep link) without leaving the dashboard
-- [ ] Sanitised Markdown description; review history; comments and threads
-- [ ] Changed files + syntax-highlighted diffs (lazy-loaded, size-limited)
-- [ ] Commits; CI checks with log links; requested reviewers; merge requirements; activity timeline
-- [ ] API capability verified for every action below (docs/GITHUB_API_LIMITATIONS.md)
-- [ ] Actions via mutation pipeline: approve, request changes, comment, request reviewers, assign, labels add/remove, convert to draft, ready for review, update branch, merge / squash / rebase, close / reopen
-- [ ] Actions disabled with an explanation when not permitted (permissions, protection rules, required checks, own PR)
-- [ ] Simulated equivalents in demo mode, labelled "Simulated"
-- [ ] Audit log entries for every write
-- [ ] Tests for eligibility logic and actions
-- [ ] `/verify` green + security-reviewer pass
+- [x] Resizable side panel, URL-addressable (deep link) without leaving the dashboard
+- [x] Sanitised Markdown description; review history; comments and threads
+- [x] Changed files + syntax-highlighted diffs (lazy-loaded, size-limited)
+- [x] Commits; CI checks with log links; requested reviewers; merge requirements; activity timeline
+- [x] API capability verified for every action below (docs/GITHUB_API_LIMITATIONS.md)
+- [x] Actions via mutation pipeline: approve, request changes, comment, request reviewers, assign, labels add/remove, convert to draft, ready for review, update branch, merge / squash / rebase, close / reopen
+- [x] Actions disabled with an explanation when not permitted (permissions, protection rules, required checks, own PR)
+- [x] Simulated equivalents in demo mode, labelled "Simulated"
+- [x] Audit log entries for every write
+- [x] Tests for eligibility logic and actions
+- [x] `/verify` green + security-reviewer pass
 
 ## Phase 4 — Bulk operations, saved views, notifications, prioritisation
 

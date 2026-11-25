@@ -2,6 +2,7 @@
 
 import { createColumnHelper, type Row } from "@tanstack/react-table";
 import { GitPullRequestDraft, MessageSquare, TriangleAlert } from "lucide-react";
+import { OpenPrButton } from "@/components/pr-table/open-pr-button";
 import { RowActions } from "@/components/pr-table/row-actions";
 import type { PrFeatures } from "@/components/pr-table/table-features";
 import { CIStatus } from "@/components/shared/ci-status";
@@ -84,7 +85,7 @@ export function buildColumns(now: Date, onPatchFilters: (p: Partial<FilterState>
           <div className="flex min-w-64 items-center gap-1.5">
             {pr.isDraft ? <GitPullRequestDraft className="size-3.5 shrink-0 text-draft" aria-label="Draft" /> : null}
             <span className="shrink-0 text-muted-foreground tabular-nums">#{pr.number}</span>
-            <span className="truncate font-medium" title={pr.title}>{pr.title}</span>
+            <OpenPrButton pr={pr} />
           </div>
         );
       },

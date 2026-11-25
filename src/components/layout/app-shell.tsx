@@ -47,7 +47,7 @@ export function AppShell({ children, canLeaveDemo }: { children: React.ReactNode
   useHotkey("r", useCallback(() => void refresh(), [refresh]));
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div id="app-shell" className="flex h-dvh overflow-hidden">
       <aside
         className={cn("hidden shrink-0 flex-col border-r bg-sidebar transition-[width] md:flex", collapsed ? "w-14" : "w-60")}
         aria-label="Sidebar"

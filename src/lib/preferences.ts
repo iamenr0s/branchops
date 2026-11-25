@@ -5,6 +5,7 @@ export const PREF_KEYS = {
   columns: "prcc.table.columns",
   groupBy: "prcc.table.groupBy",
   pageSize: "prcc.table.pageSize",
+  detailWidth: "prcc.detail.width",
 } as const;
 
 export type Density = "compact" | "comfortable";

@@ -20,7 +20,7 @@ export function mapCIStatus(rollup: string | null | undefined): CIStatus {
   }
 }
 
-function mapAuthor(author: GqlPullRequest["author"]): Developer {
+export function mapAuthor(author: GqlPullRequest["author"]): Developer {
   if (!author) return { login: "ghost", name: null, avatarUrl: null, isBot: false };
   const isBot = author.__typename === "Bot";
   // GraphQL returns bot logins without the "[bot]" suffix GitHub shows in the UI.

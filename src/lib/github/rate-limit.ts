@@ -10,7 +10,10 @@ export interface RateLimitSnapshot {
 }
 
 // Latest snapshot per credential owner (e.g. "account:<id>", "installation:<id>"), never per raw token.
-const snapshots = new Map<string, RateLimitSnapshot>();
+// On globalThis: Next.js bundles route handlers, server actions and pages separately, so module-level state
+// would exist once per bundle instead of once per process.
+const gr = globalThis as unknown as { __prccRateLimits?: Map<string, RateLimitSnapshot> };
+const snapshots = (gr.__prccRateLimits ??= new Map());
 
 export function recordRateLimit(owner: string, headers: Headers): void {
   const limit = Number(headers["x-ratelimit-limit"]);

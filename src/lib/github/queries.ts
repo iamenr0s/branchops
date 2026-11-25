@@ -7,7 +7,7 @@ export const OPEN_PAGE_SIZE = 50;
 export const RECENT_CLOSED = 30;
 export const REPOS_PER_BATCH = 8;
 
-const PR_FRAGMENT = `fragment pr on PullRequest {
+export const PR_FRAGMENT = `fragment pr on PullRequest {
   number title url state isDraft createdAt updatedAt mergedAt closedAt
   headRefName baseRefName additions deletions changedFiles
   mergeable mergeStateStatus reviewDecision

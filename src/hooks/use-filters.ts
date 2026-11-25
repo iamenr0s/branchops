@@ -15,13 +15,17 @@ export function useFilters() {
   const setFilters = useCallback(
     (next: FilterState | ((prev: FilterState) => FilterState)) => {
       const value = typeof next === "function" ? next(filters) : next;
-      const query = toSearchParams(value).toString();
+      const search = toSearchParams(value);
+      // Keep the open PR panel when filters change.
+      const pr = params.get("pr");
+      if (pr) search.set("pr", pr);
+      const query = search.toString();
       const url = `/${query ? `?${query}` : ""}`;
       // Replace while already on the dashboard (typing), push when arriving from another page.
       if (pathname === "/") router.replace(url, { scroll: false });
       else router.push(url);
     },
-    [filters, pathname, router],
+    [filters, params, pathname, router],
   );
 
   const patchFilters = useCallback((patch: Partial<FilterState>) => setFilters((f) => ({ ...f, ...patch })), [setFilters]);

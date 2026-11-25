@@ -9,7 +9,10 @@ import type { GitHubAccount } from "@/generated/prisma/client";
 
 const REFRESH_MARGIN_MS = 5 * 60_000;
 // Refresh tokens are single-use: concurrent refreshes would invalidate each other, so one per account.
-const refreshing = new Map<string, Promise<string>>();
+// On globalThis: Next.js bundles route handlers, server actions and pages separately, so module-level state
+// would exist once per bundle instead of once per process.
+const gt = globalThis as unknown as { __prccRefreshing?: Map<string, Promise<string>> };
+const refreshing = (gt.__prccRefreshing ??= new Map());
 
 async function refreshAccessToken(account: GitHubAccount): Promise<string> {
   const env = getEnv();
