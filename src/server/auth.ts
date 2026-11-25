@@ -39,6 +39,8 @@ const config: NextAuthConfig = {
           clientSecret: env.AUTH_GITHUB_SECRET,
           // Lets a signed-in user pick a different GitHub account when connecting another one.
           authorization: { params: { prompt: "select_account" } },
+          // Auth.js defaults to PKCE only; state as well is defence in depth against login CSRF.
+          checks: ["pkce", "state"],
         }),
       ]
     : [],
