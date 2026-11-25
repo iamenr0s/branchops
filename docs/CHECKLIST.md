@@ -1,0 +1,76 @@
+# Implementation checklist
+
+Tick an item only when it works end-to-end, including in demo mode. Spec references point to docs/SPEC.md sections.
+
+## Phase 1 — Architecture, design system, working demo dashboard
+
+- [ ] Scaffold Next.js (App Router, TS strict, Tailwind, ESLint) with pnpm; scripts: dev, lint, typecheck, test, test:e2e, build, db:migrate, db:seed
+- [ ] shadcn/ui initialised; design tokens for status colours (success/failure/pending/draft); dark + light mode
+- [ ] docs/ARCHITECTURE.md: data flow, `PRDataSource` interface, demo vs live switch, caching strategy
+- [ ] Prisma schema v1 (users, accounts, GitHub installations, repositories, repo settings, saved views, scoring config, notification prefs, notifications, audit log, idempotency keys, webhook deliveries) + first migration
+- [ ] `PRDataSource` interface and factory; `DemoDataSource` implementation
+- [ ] Deterministic demo generator: ≥2 orgs, ≥5 repos, ≥10 developers, ≥50 PRs, mixed review/CI states, conflicts, Dependabot/Renovate, stale, drafts, merged this week (§13)
+- [ ] App shell: collapsible sidebar, header with global search, theme toggle, demo-mode banner
+- [ ] Summary cards (all 10 in §2); clicking a card filters the table
+- [ ] PR table with all columns (§3): sorting, pagination, column visibility, grouping, multi-select, density toggle
+- [ ] Instant search + advanced filters (§4)
+- [ ] Predefined views (§4)
+- [ ] Loading skeletons, empty states, error states, toasts
+- [ ] Command palette (Cmd/Ctrl+K) + keyboard shortcuts help
+- [ ] Unit tests for filters, generator invariants
+- [ ] `/verify` green
+
+## Phase 2 — GitHub auth, repository discovery, live sync
+
+- [ ] Auth.js with GitHub provider; session stored in DB; demo mode available without sign-in
+- [ ] GitHub App support: installation discovery, installation tokens (server-only), user-to-server tokens for user-attributed actions
+- [ ] Token encryption at rest (AES-256-GCM) with key rotation notes
+- [ ] Multiple GitHub accounts per user; organisation switching
+- [ ] Automatic repository discovery; include/exclude; favourites; repository groups (§7)
+- [ ] `GitHubDataSource`: batched GraphQL PR queries with pagination
+- [ ] Rate-limit tracking, exponential backoff with jitter, request de-duplication
+- [ ] Webhook endpoint with `X-Hub-Signature-256` verification and delivery de-duplication
+- [ ] Polling fallback with configurable interval
+- [ ] TanStack Query caching; automatic + manual refresh
+- [ ] Integration tests with mocked GitHub
+- [ ] `/verify` green + security-reviewer pass
+
+## Phase 3 — PR details, code review, individual actions
+
+- [ ] Resizable side panel, URL-addressable (deep link) without leaving the dashboard
+- [ ] Sanitised Markdown description; review history; comments and threads
+- [ ] Changed files + syntax-highlighted diffs (lazy-loaded, size-limited)
+- [ ] Commits; CI checks with log links; requested reviewers; merge requirements; activity timeline
+- [ ] API capability verified for every action below (docs/GITHUB_API_LIMITATIONS.md)
+- [ ] Actions via mutation pipeline: approve, request changes, comment, request reviewers, assign, labels add/remove, convert to draft, ready for review, update branch, merge / squash / rebase, close / reopen
+- [ ] Actions disabled with an explanation when not permitted (permissions, protection rules, required checks, own PR)
+- [ ] Simulated equivalents in demo mode, labelled "Simulated"
+- [ ] Audit log entries for every write
+- [ ] Tests for eligibility logic and actions
+- [ ] `/verify` green + security-reviewer pass
+
+## Phase 4 — Bulk operations, saved views, notifications, prioritisation
+
+- [ ] Bulk: merge eligible, approve eligible, assign reviewers, apply labels, close, update branches
+- [ ] Confirmation modal listing affected PRs, eligibility and blockers
+- [ ] Eligibility revalidated immediately before each execution; per-PR success/failure results
+- [ ] Custom views: create, rename, save, delete (persisted)
+- [ ] Smart categories (§8) + transparent priority score with breakdown tooltip
+- [ ] Configurable scoring rules and repository importance
+- [ ] In-app notification centre for all events in §10
+- [ ] Notification preferences; Slack and Microsoft Teams webhooks (with simulated delivery in demo mode)
+- [ ] Tests for scoring, bulk eligibility, notification routing
+- [ ] `/verify` green + security-reviewer + ui-reviewer pass
+
+## Phase 5 — Analytics, testing, hardening, deployment
+
+- [ ] Analytics page: all metrics in §9, date range + repository filters, metric definitions shown in UI and docs
+- [ ] Analytics unit tests against fixed fixtures
+- [ ] Security hardening review (CSRF, input validation, data isolation, log redaction, headers/CSP)
+- [ ] Playwright e2e suite against demo mode
+- [ ] Dockerfile (multi-stage, non-root), docker-compose (app + Postgres), healthcheck
+- [ ] `.env.example`, migrations, seed script
+- [ ] GitHub App setup guide (permissions, events, callback URLs)
+- [ ] README: local dev, production deployment, demo mode, configuration
+- [ ] GitHub Actions CI: lint, typecheck, test, build, e2e
+- [ ] Final `/verify` green
