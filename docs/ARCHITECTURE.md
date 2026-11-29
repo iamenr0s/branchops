@@ -117,4 +117,4 @@ One multi-stage Dockerfile with two final targets: `runner` (Next standalone out
 
 ## Open questions
 
-- No compose provider is installed on the dev machine (Podman without podman-compose). The images and the migrate → seed flow were verified with `podman run`; `docker-compose.yml` itself is validated by `docker compose config` in CI.
+- Compose was verified on the dev machine with podman-compose 1.6 (db healthy → migrate applied + seeded → app healthy). podman-compose ignores `service_completed_successfully` (README documents running `migrate` first) and Podman's OCI images drop Dockerfile `HEALTHCHECK`, so the compose file declares the healthcheck too. Docker Compose ordering is not yet exercised end-to-end; CI only runs `docker compose config`.

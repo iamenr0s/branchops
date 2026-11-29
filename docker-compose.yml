@@ -36,6 +36,13 @@ services:
       DATABASE_URL: postgresql://prcc:prcc@db:5432/prcc?schema=public
     ports:
       - "${APP_PORT:-3000}:3000"
+    # Repeated from the Dockerfile: Podman builds OCI images by default, which drop HEALTHCHECK.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
     depends_on:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }

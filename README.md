@@ -104,6 +104,8 @@ built-in health check on `/api/health`.
 
    The one-shot `migrate` service runs `prisma migrate deploy` and the seed before `app` starts, so upgrades apply
    migrations automatically: `git pull && docker compose up -d --build`.
+   With **podman-compose**, which does not wait for `migrate` to finish, run it first:
+   `podman-compose up --build migrate && podman-compose up -d app`.
 3. Put a TLS-terminating reverse proxy (Caddy, nginx, Traefik) in front of port 3000 and serve it on the domain used in
    the GitHub App's callback and webhook URLs. The proxy must pass `Host` (or `X-Forwarded-Host`): sign-in callbacks
    and the CSRF origin check use it. HSTS is sent on every response and takes effect once served over HTTPS.
