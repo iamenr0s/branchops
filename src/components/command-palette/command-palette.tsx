@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Bookmark, Eraser, GitPullRequest, Keyboard, Moon, PanelLeft, RefreshCw, Rows3, Sun } from "lucide-react";
+import { BarChart3, Bell, Bookmark, Eraser, GitPullRequest, Keyboard, Moon, PanelLeft, RefreshCw, Rows3, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
@@ -67,6 +67,9 @@ export function CommandPalette({
         <CommandGroup heading="Actions">
           <CommandItem value="open notifications" onSelect={run(() => router.push("/notifications"))}>
             <Bell aria-hidden />Open notifications
+          </CommandItem>
+          <CommandItem value="open analytics metrics" onSelect={run(() => router.push("/analytics"))}>
+            <BarChart3 aria-hidden />Open analytics
           </CommandItem>
           <CommandItem value="refresh data" onSelect={run(refresh)}>
             <RefreshCw aria-hidden />Refresh data<CommandShortcut>R</CommandShortcut>

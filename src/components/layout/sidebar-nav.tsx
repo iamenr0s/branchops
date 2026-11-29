@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Bell, BellRing, Bookmark, Building2, FolderGit2, Gauge, LayoutDashboard, ListFilter, ScrollText, Star, User, Users } from "lucide-react";
+import { BarChart3, Bell, BellRing, Bookmark, Building2, FolderGit2, Gauge, LayoutDashboard, ListFilter, ScrollText, Star, User, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
@@ -78,6 +78,7 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
           count={notifications?.unread || undefined}
           collapsed={collapsed}
         />
+        <NavItem href="/analytics" label="Analytics" icon={BarChart3} active={pathname === "/analytics"} collapsed={collapsed} />
       </div>
       <div className="flex flex-col gap-0.5">
         {!collapsed ? <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">Views</p> : null}

@@ -1,3 +1,7 @@
+# Full stack: `docker compose up --build`, then open http://localhost:3000 (demo mode unless .env configures GitHub).
+# Development against the database only: `docker compose up -d db`, then `pnpm db:migrate` and `pnpm dev`.
+# App settings come from .env (copy .env.example); DATABASE_URL is overridden to reach the `db` service.
+# Change the Postgres password (here and in both DATABASE_URLs) before exposing anything beyond localhost.
 services:
   db:
     image: docker.io/library/postgres:17-alpine
@@ -14,6 +18,28 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # One-shot: `prisma migrate deploy` + idempotent seed, before the app starts.
+  migrate:
+    build: { context: ., target: migrate }
+    env_file: { path: .env, required: false }
+    environment:
+      DATABASE_URL: postgresql://prcc:prcc@db:5432/prcc?schema=public
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    build: { context: ., target: runner }
+    env_file: { path: .env, required: false }
+    environment:
+      DATABASE_URL: postgresql://prcc:prcc@db:5432/prcc?schema=public
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
 
 volumes:
   pgdata:

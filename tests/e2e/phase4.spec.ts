@@ -27,9 +27,12 @@ test.describe("bulk operations, saved views, prioritisation and notifications (d
     const name = `Failing ${Date.now()}`;
     await page.goto("/?view=failed-checks");
     await expect(page.locator("tbody tr").first()).toBeVisible();
-    await page.getByRole("button", { name: "Save view" }).click();
     const dialog = page.getByRole("dialog", { name: "Save view" });
-    await expect(dialog).toBeVisible();
+    // Rows are server-rendered before hydration; a click in that window is lost, so retry until the dialog opens.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Save view" }).click();
+      await expect(dialog).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await dialog.getByLabel("Name").fill(name);
     await page.getByRole("dialog").getByRole("button", { name: "Save view" }).click();
     await expect(page).toHaveURL(/sv=/);

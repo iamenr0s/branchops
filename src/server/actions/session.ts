@@ -1,16 +1,26 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isDemoOnly } from "@/lib/env";
 import { signIn, signOut } from "@/server/auth";
 import { DEMO_COOKIE } from "@/server/context";
 
+/** Secure cookies only when the browser is on HTTPS: self-hosted instances may be served over plain HTTP (ADR-029). */
+async function isHttps(): Promise<boolean> {
+  const origin = (await headers()).get("origin");
+  try {
+    return origin !== null && new URL(origin).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export async function startDemo() {
   (await cookies()).set(DEMO_COOKIE, "1", {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: await isHttps(),
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
