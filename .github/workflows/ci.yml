@@ -87,5 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config --quiet
+        env:
+          POSTGRES_PASSWORD: config-check-only # ggignore: only renders the compose file, nothing starts
       - run: docker build --target runner -t pr-command-centre:ci .
       - run: docker build --target migrate -t pr-command-centre-migrate:ci .

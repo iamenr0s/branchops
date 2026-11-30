@@ -22,10 +22,12 @@ GitHub account.
 Requires Docker (or Podman) with Compose.
 
 ```sh
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
 docker compose up --build
 ```
 
-Open <http://localhost:3000>. With no `.env`, the app runs in demo mode: 2 organisations, 5+ repositories, 10+
+Compose refuses to start without `POSTGRES_PASSWORD`. Open <http://localhost:3000>. With no GitHub settings in `.env`,
+the app runs in demo mode: 2 organisations, 5+ repositories, 10+
 developers and 200+ pull requests (open, merged and closed) with mixed review states, CI results, conflicts,
 Dependabot/Renovate and stale PRs. Every write action works and is labelled **Simulated** in toasts, dialogs and the
 audit log; nothing is sent to GitHub. Demo data lives in memory and resets when the server restarts.
@@ -35,7 +37,7 @@ audit log; nothing is sent to GitHub. Demo data lives in memory and resets when 
 Requirements: Node.js 26, pnpm 12, Docker (for PostgreSQL).
 
 ```sh
-cp .env.example .env          # demo mode by default
+cp .env.example .env          # demo mode by default; set POSTGRES_PASSWORD and put it in DATABASE_URL too
 pnpm install
 docker compose up -d db       # PostgreSQL on 127.0.0.1:5432
 pnpm db:migrate               # apply migrations (creates new ones when the schema changes)
@@ -73,7 +75,8 @@ All settings are environment variables; `.env.example` documents each one.
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | live mode | PostgreSQL connection string |
+| `POSTGRES_PASSWORD` | `docker compose` | Password of the bundled PostgreSQL; URL-safe characters (`openssl rand -hex 24`) |
+| `DATABASE_URL` | live mode | PostgreSQL connection string (`pnpm dev` / `pnpm db:*`; Compose builds its own) |
 | `DEMO_MODE` | no | `true` (default) forces demo mode; `false` makes GitHub sign-in the default |
 | `AUTH_SECRET` | live mode | Auth.js session and CSRF secret (`openssl rand -base64 32`) |
 | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | live mode | The GitHub App's OAuth client ID and secret |
@@ -94,8 +97,10 @@ The image is a multi-stage build of Next.js' standalone output, running as the u
 built-in health check on `/api/health`.
 
 1. On the server, clone the repository and create `.env` from `.env.example` with live-mode values (see
-   [Connecting GitHub](#connecting-github)). Change the PostgreSQL password in `docker-compose.yml` (the `db` service
-   and both `DATABASE_URL`s) or point `DATABASE_URL` at a managed database.
+   [Connecting GitHub](#connecting-github)), including a strong `POSTGRES_PASSWORD` (`openssl rand -hex 24`). To use a
+   managed database instead, drop the `db` service and set `DATABASE_URL` in the `migrate` and `app` services.
+   PostgreSQL applies `POSTGRES_PASSWORD` only when it first creates the `pgdata` volume; to change it later, run
+   `ALTER USER prcc PASSWORD '…'` in the database as well.
 2. Start the stack:
 
    ```sh

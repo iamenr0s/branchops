@@ -1,13 +1,13 @@
 # Full stack: `docker compose up --build`, then open http://localhost:3000 (demo mode unless .env configures GitHub).
 # Development against the database only: `docker compose up -d db`, then `pnpm db:migrate` and `pnpm dev`.
 # App settings come from .env (copy .env.example); DATABASE_URL is overridden to reach the `db` service.
-# Change the Postgres password (here and in both DATABASE_URLs) before exposing anything beyond localhost.
+# POSTGRES_PASSWORD (in .env or the shell) is required; use URL-safe characters, e.g. `openssl rand -hex 24`.
 services:
   db:
     image: docker.io/library/postgres:17-alpine
     environment:
       POSTGRES_USER: prcc
-      POSTGRES_PASSWORD: prcc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (e.g. openssl rand -hex 24)}
       POSTGRES_DB: prcc
     ports:
       - "127.0.0.1:5432:5432"
@@ -24,7 +24,7 @@ services:
     build: { context: ., target: migrate }
     env_file: { path: .env, required: false }
     environment:
-      DATABASE_URL: postgresql://prcc:prcc@db:5432/prcc?schema=public
+      DATABASE_URL: postgresql://prcc:${POSTGRES_PASSWORD}@db:5432/prcc?schema=public
     depends_on:
       db: { condition: service_healthy }
     restart: "no"
@@ -33,7 +33,7 @@ services:
     build: { context: ., target: runner }
     env_file: { path: .env, required: false }
     environment:
-      DATABASE_URL: postgresql://prcc:prcc@db:5432/prcc?schema=public
+      DATABASE_URL: postgresql://prcc:${POSTGRES_PASSWORD}@db:5432/prcc?schema=public
     ports:
       - "${APP_PORT:-3000}:3000"
     # Repeated from the Dockerfile: Podman builds OCI images by default, which drop HEALTHCHECK.
