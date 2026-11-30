@@ -4,7 +4,11 @@ import { GraphqlResponseError } from "@octokit/graphql";
 import { NotFoundError, type PRDataSource } from "@/lib/data-source/types";
 import { GitHubError } from "@/lib/github/errors";
 import { DEFAULT_REPO_SETTINGS, mapPullRequest, mapRepository } from "@/lib/github/mapper";
+import { executeGitHubAction } from "@/lib/github/pr-mutations";
+import { mapFile, mapPullRequestDetail, MAX_FILES, PR_DETAIL_QUERY, type GqlDetailResponse, type RestFile } from "@/lib/github/pr-detail";
 import { getRateLimit } from "@/lib/github/rate-limit";
+import { parsePrId } from "@/lib/validation/pr-actions";
+import type { ActionOutcome, FilesPayload, PullRequestAction, PullRequestDetail } from "@/types/pr-detail";
 import { buildBatchQuery, OPEN_PAGE_QUERY, REPOS_PER_BATCH, type GqlPullRequest, type GqlRepository, type RepoRef } from "@/lib/github/queries";
 import { cachedPulls, invalidateUser } from "@/server/cache";
 import { prisma } from "@/server/db/prisma";
@@ -193,5 +197,48 @@ export class GitHubDataSource implements PRDataSource {
     const updated = (await this.listRepositories()).find((r) => r.fullName === repoId);
     if (!updated) throw new NotFoundError("Repository");
     return updated;
+  }
+
+  /** The client of the first connected account that can access this repository (data isolation). */
+  private async clientFor(owner: string, repo: string) {
+    const link = await prisma.gitHubAccountRepository.findFirst({
+      where: { githubAccount: { userId: this.userId }, repository: { owner, name: repo } },
+      orderBy: { githubAccount: { createdAt: "asc" } },
+      include: { githubAccount: true },
+    });
+    if (!link) throw new NotFoundError("Pull request");
+    return getAccountClient(link.githubAccount);
+  }
+
+  async getPullRequestDetail(prId: string): Promise<PullRequestDetail> {
+    const { owner, repo, number } = parsePrId(prId);
+    const client = await this.clientFor(owner, repo);
+    const res = await graphqlRead<GqlDetailResponse>(client, PR_DETAIL_QUERY, { owner, name: repo, number });
+    const detail = mapPullRequestDetail(res, owner, repo);
+    if (!detail) throw new NotFoundError("Pull request");
+    return detail;
+  }
+
+  async listPullRequestFiles(prId: string): Promise<FilesPayload> {
+    const { owner, repo, number } = parsePrId(prId);
+    const client = await this.clientFor(owner, repo);
+    const files: RestFile[] = [];
+    const perPage = 100;
+    for (let page = 1; files.length < MAX_FILES; page++) {
+      const { data } = await client.request("GET /repos/{owner}/{repo}/pulls/{pull_number}/files", { owner, repo, pull_number: number, per_page: perPage, page });
+      files.push(...(data as RestFile[]));
+      if (data.length < perPage) return { files: files.map(mapFile), truncated: false };
+    }
+    return { files: files.slice(0, MAX_FILES).map(mapFile), truncated: true };
+  }
+
+  async executeAction(prId: string, action: PullRequestAction, detail: PullRequestDetail): Promise<ActionOutcome> {
+    const ref = parsePrId(prId);
+    const client = await this.clientFor(ref.owner, ref.repo);
+    const message = await executeGitHubAction(client, ref, detail, action);
+    invalidateUser(this.userId);
+    // Return GitHub's state after the write (merge state may still be recomputing; the UI refetches).
+    const fresh = await this.getPullRequestDetail(prId).catch(() => detail);
+    return { pr: fresh.pr, message };
   }
 }

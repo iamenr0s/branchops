@@ -43,3 +43,8 @@ export function toSearchParams(f: FilterState): URLSearchParams {
   for (const [param, key] of LIST_PARAMS) for (const v of f[key]) p.append(param, v);
   return p;
 }
+
+/** True when two filter states select the same pull requests (compared in canonical URL form). */
+export function sameFilters(a: FilterState, b: FilterState): boolean {
+  return toSearchParams(a).toString() === toSearchParams(b).toString();
+}

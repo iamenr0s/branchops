@@ -1,0 +1,14 @@
+.git
+.github
+.next
+.claude
+node_modules
+src/generated
+coverage
+test-results
+playwright-report
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.pem

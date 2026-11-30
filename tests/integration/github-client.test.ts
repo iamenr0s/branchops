@@ -130,3 +130,24 @@ describe("createGitHubClient", () => {
     expect(posts.count).toBe(2);
   });
 });
+
+describe("writes are never resent after an ambiguous failure (security review)", () => {
+  it("does not retry a POST that failed with 502 (it may have been applied)", async () => {
+    const { gh, delays } = client();
+    const hits = sequence("post", "/repos/o/r/issues/1/comments", [() => new HttpResponse(null, { status: 502 })]);
+    const err = await caught(gh.request("POST /repos/{owner}/{repo}/issues/{issue_number}/comments", { owner: "o", repo: "r", issue_number: 1, body: "x" }));
+    expect(err.code).toBe("UNAVAILABLE");
+    expect(hits.count).toBe(1);
+    expect(delays).toEqual([]);
+  });
+
+  it("does retry a POST rejected by rate limiting (GitHub did not process it)", async () => {
+    const { gh } = client();
+    const hits = sequence("post", "/repos/o/r/issues/1/comments", [
+      () => new HttpResponse(null, { status: 429, headers: { "retry-after": "1" } }),
+      () => HttpResponse.json({ id: 1 }, { status: 201 }),
+    ]);
+    await gh.request("POST /repos/{owner}/{repo}/issues/{issue_number}/comments", { owner: "o", repo: "r", issue_number: 1, body: "x" });
+    expect(hits.count).toBe(2);
+  });
+});

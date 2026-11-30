@@ -1,9 +1,13 @@
+# Full stack: `docker compose up --build`, then open http://localhost:3000 (demo mode unless .env configures GitHub).
+# Development against the database only: `docker compose up -d db`, then `pnpm db:migrate` and `pnpm dev`.
+# App settings come from .env (copy .env.example); DATABASE_URL is overridden to reach the `db` service.
+# POSTGRES_PASSWORD (in .env or the shell) is required; use URL-safe characters, e.g. `openssl rand -hex 24`.
 services:
   db:
     image: docker.io/library/postgres:17-alpine
     environment:
       POSTGRES_USER: prcc
-      POSTGRES_PASSWORD: prcc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (e.g. openssl rand -hex 24)}
       POSTGRES_DB: prcc
     ports:
       - "127.0.0.1:5432:5432"
@@ -14,6 +18,35 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # One-shot: `prisma migrate deploy` + idempotent seed, before the app starts.
+  migrate:
+    build: { context: ., target: migrate }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://prcc:${POSTGRES_PASSWORD}@db:5432/prcc?schema=public
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    build: { context: ., target: runner }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://prcc:${POSTGRES_PASSWORD}@db:5432/prcc?schema=public
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    # Repeated from the Dockerfile: Podman builds OCI images by default, which drop HEALTHCHECK.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
 
 volumes:
   pgdata:

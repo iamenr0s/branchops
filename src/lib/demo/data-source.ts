@@ -1,6 +1,8 @@
 import { MAX_IMPORTANCE } from "@/lib/validation/settings";
 import { NotFoundError, type PRDataSource } from "@/lib/data-source/types";
+import { executeDemoAction, getDemoDetail, getDemoFiles } from "@/lib/demo/details";
 import { getDemoStore } from "@/lib/demo/store";
+import type { PullRequestAction } from "@/types/pr-detail";
 import type { Connection, RepoSettingsPatch, Repository } from "@/types/pr";
 
 export class DemoDataSource implements PRDataSource {
@@ -54,5 +56,17 @@ export class DemoDataSource implements PRDataSource {
     if (patch.group !== undefined) repo.group = patch.group;
     if (patch.importance !== undefined) repo.importance = Math.min(MAX_IMPORTANCE, Math.max(0, patch.importance));
     return repo;
+  }
+
+  async getPullRequestDetail(prId: string) {
+    return getDemoDetail(getDemoStore(), prId);
+  }
+
+  async listPullRequestFiles(prId: string) {
+    return getDemoFiles(getDemoStore(), prId);
+  }
+
+  async executeAction(prId: string, action: PullRequestAction) {
+    return executeDemoAction(getDemoStore(), prId, action);
   }
 }

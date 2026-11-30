@@ -20,7 +20,7 @@ export function mapCIStatus(rollup: string | null | undefined): CIStatus {
   }
 }
 
-function mapAuthor(author: GqlPullRequest["author"]): Developer {
+export function mapAuthor(author: GqlPullRequest["author"]): Developer {
   if (!author) return { login: "ghost", name: null, avatarUrl: null, isBot: false };
   const isBot = author.__typename === "Bot";
   // GraphQL returns bot logins without the "[bot]" suffix GitHub shows in the UI.
@@ -52,6 +52,7 @@ export function mapPullRequest(node: GqlPullRequest, repo: { owner: string; name
     mergeStateStatus,
     isBehind: mergeStateStatus === "BEHIND",
     unresolvedThreads: compact(node.reviewThreads?.nodes).filter((t) => !t.isResolved).length,
+    commentCount: (node.commentTotal?.totalCount ?? 0) + compact(node.reviewThreads?.nodes).reduce((n, t) => n + (t.comments?.totalCount ?? 0), 0),
     additions: node.additions,
     deletions: node.deletions,
     changedFiles: node.changedFiles,

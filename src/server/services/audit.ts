@@ -35,3 +35,23 @@ export async function writeAudit(ctx: RequestContext, entry: AuditInput): Promis
 export function demoAuditLog(): readonly DemoAuditEntry[] {
   return g.__prccDemoAudit ?? [];
 }
+
+export interface AuditView {
+  id: string;
+  actor: string;
+  action: string;
+  target: string;
+  result: AuditInput["result"];
+  errorCode: string | null;
+  simulated: boolean;
+  createdAt: string;
+}
+
+/** The caller's own audit entries, newest first (data isolation: never other users' entries). */
+export async function listAudit(ctx: RequestContext, limit = 200): Promise<AuditView[]> {
+  if (ctx.mode === "github") {
+    const rows = await prisma.auditLog.findMany({ where: { userId: ctx.userId }, orderBy: { createdAt: "desc" }, take: limit });
+    return rows.map((r) => ({ id: r.id, actor: r.actor, action: r.action, target: r.target, result: r.result, errorCode: r.errorCode, simulated: r.simulated, createdAt: r.createdAt.toISOString() }));
+  }
+  return demoAuditLog().slice(0, limit).map((e, i) => ({ id: `demo-${i}`, actor: e.actor, action: e.action, target: e.target, result: e.result, errorCode: e.errorCode ?? null, simulated: true, createdAt: e.createdAt }));
+}

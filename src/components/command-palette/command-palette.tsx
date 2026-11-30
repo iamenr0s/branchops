@@ -1,7 +1,8 @@
 "use client";
 
-import { Eraser, GitPullRequest, Keyboard, Moon, PanelLeft, RefreshCw, Rows3, Sun } from "lucide-react";
+import { BarChart3, Bell, Bookmark, Eraser, GitPullRequest, Keyboard, Moon, PanelLeft, RefreshCw, Rows3, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useRouter } from "next/navigation";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
 import { VIEW_ICONS } from "@/components/layout/view-icons";
 import { useFilters } from "@/hooks/use-filters";
@@ -29,6 +30,7 @@ export function CommandPalette({
   const { setFilters } = useFilters();
   const { resolvedTheme, setTheme } = useTheme();
   const refresh = useRefresh();
+  const router = useRouter();
   const run = (fn: () => void) => () => {
     onOpenChange(false);
     fn();
@@ -44,19 +46,35 @@ export function CommandPalette({
           {PALETTE_VIEWS.map((id) => {
             const Icon = VIEW_ICONS[id];
             return (
-              <CommandItem key={id} value={`view ${VIEWS[id].label}`} onSelect={run(() => setFilters({ ...DEFAULT_FILTERS, view: id }))}>
+              <CommandItem key={id} value={`view ${VIEWS[id].label}`} onSelect={run(() => setFilters({ ...DEFAULT_FILTERS, view: id }, { savedView: null }))}>
                 <Icon aria-hidden />
                 {VIEWS[id].label}
               </CommandItem>
             );
           })}
         </CommandGroup>
+        {data && data.savedViews.length > 0 ? (
+          <CommandGroup heading="Saved views">
+            {data.savedViews.map((v) => (
+              <CommandItem key={v.id} value={`saved view ${v.name}`} onSelect={run(() => setFilters(v.filters, { savedView: v.id }))}>
+                <Bookmark aria-hidden />
+                {v.name}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ) : null}
         <CommandSeparator />
         <CommandGroup heading="Actions">
+          <CommandItem value="open notifications" onSelect={run(() => router.push("/notifications"))}>
+            <Bell aria-hidden />Open notifications
+          </CommandItem>
+          <CommandItem value="open analytics metrics" onSelect={run(() => router.push("/analytics"))}>
+            <BarChart3 aria-hidden />Open analytics
+          </CommandItem>
           <CommandItem value="refresh data" onSelect={run(refresh)}>
             <RefreshCw aria-hidden />Refresh data<CommandShortcut>R</CommandShortcut>
           </CommandItem>
-          <CommandItem value="clear filters" onSelect={run(() => setFilters(DEFAULT_FILTERS))}>
+          <CommandItem value="clear filters" onSelect={run(() => setFilters(DEFAULT_FILTERS, { savedView: null }))}>
             <Eraser aria-hidden />Clear all filters
           </CommandItem>
           <CommandItem value="toggle theme dark light" onSelect={run(() => setTheme(resolvedTheme === "dark" ? "light" : "dark"))}>

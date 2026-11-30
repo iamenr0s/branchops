@@ -37,40 +37,40 @@ Tick an item only when it works end-to-end, including in demo mode. Spec referen
 
 ## Phase 3 — PR details, code review, individual actions
 
-- [ ] Resizable side panel, URL-addressable (deep link) without leaving the dashboard
-- [ ] Sanitised Markdown description; review history; comments and threads
-- [ ] Changed files + syntax-highlighted diffs (lazy-loaded, size-limited)
-- [ ] Commits; CI checks with log links; requested reviewers; merge requirements; activity timeline
-- [ ] API capability verified for every action below (docs/GITHUB_API_LIMITATIONS.md)
-- [ ] Actions via mutation pipeline: approve, request changes, comment, request reviewers, assign, labels add/remove, convert to draft, ready for review, update branch, merge / squash / rebase, close / reopen
-- [ ] Actions disabled with an explanation when not permitted (permissions, protection rules, required checks, own PR)
-- [ ] Simulated equivalents in demo mode, labelled "Simulated"
-- [ ] Audit log entries for every write
-- [ ] Tests for eligibility logic and actions
-- [ ] `/verify` green + security-reviewer pass
+- [x] Resizable side panel, URL-addressable (deep link) without leaving the dashboard
+- [x] Sanitised Markdown description; review history; comments and threads
+- [x] Changed files + syntax-highlighted diffs (lazy-loaded, size-limited)
+- [x] Commits; CI checks with log links; requested reviewers; merge requirements; activity timeline
+- [x] API capability verified for every action below (docs/GITHUB_API_LIMITATIONS.md)
+- [x] Actions via mutation pipeline: approve, request changes, comment, request reviewers, assign, labels add/remove, convert to draft, ready for review, update branch, merge / squash / rebase, close / reopen
+- [x] Actions disabled with an explanation when not permitted (permissions, protection rules, required checks, own PR)
+- [x] Simulated equivalents in demo mode, labelled "Simulated"
+- [x] Audit log entries for every write
+- [x] Tests for eligibility logic and actions
+- [x] `/verify` green + security-reviewer pass
 
 ## Phase 4 — Bulk operations, saved views, notifications, prioritisation
 
-- [ ] Bulk: merge eligible, approve eligible, assign reviewers, apply labels, close, update branches
-- [ ] Confirmation modal listing affected PRs, eligibility and blockers
-- [ ] Eligibility revalidated immediately before each execution; per-PR success/failure results
-- [ ] Custom views: create, rename, save, delete (persisted)
-- [ ] Smart categories (§8) + transparent priority score with breakdown tooltip
-- [ ] Configurable scoring rules and repository importance
-- [ ] In-app notification centre for all events in §10
-- [ ] Notification preferences; Slack and Microsoft Teams webhooks (with simulated delivery in demo mode)
-- [ ] Tests for scoring, bulk eligibility, notification routing
-- [ ] `/verify` green + security-reviewer + ui-reviewer pass
+- [x] Bulk: merge eligible, approve eligible, assign reviewers, apply labels, close, update branches
+- [x] Confirmation modal listing affected PRs, eligibility and blockers
+- [x] Eligibility revalidated immediately before each execution; per-PR success/failure results
+- [x] Custom views: create, rename, save, delete (persisted)
+- [x] Smart categories (§8) + transparent priority score with breakdown tooltip
+- [x] Configurable scoring rules and repository importance
+- [x] In-app notification centre for all events in §10
+- [x] Notification preferences; Slack and Microsoft Teams webhooks (with simulated delivery in demo mode)
+- [x] Tests for scoring, bulk eligibility, notification routing
+- [x] `/verify` green + security-reviewer + ui-reviewer pass
 
 ## Phase 5 — Analytics, testing, hardening, deployment
 
-- [ ] Analytics page: all metrics in §9, date range + repository filters, metric definitions shown in UI and docs
-- [ ] Analytics unit tests against fixed fixtures
-- [ ] Security hardening review (CSRF, input validation, data isolation, log redaction, headers/CSP)
-- [ ] Playwright e2e suite against demo mode
-- [ ] Dockerfile (multi-stage, non-root), docker-compose (app + Postgres), healthcheck
-- [ ] `.env.example`, migrations, seed script
-- [ ] GitHub App setup guide (permissions, events, callback URLs)
-- [ ] README: local dev, production deployment, demo mode, configuration
-- [ ] GitHub Actions CI: lint, typecheck, test, build, e2e
-- [ ] Final `/verify` green
+- [x] Analytics page: all metrics in §9, date range + repository filters, metric definitions shown in UI and docs
+- [x] Analytics unit tests against fixed fixtures
+- [x] Security hardening review (CSRF, input validation, data isolation, log redaction, headers/CSP)
+- [x] Playwright e2e suite against demo mode
+- [x] Dockerfile (multi-stage, non-root), docker-compose (app + Postgres), healthcheck
+- [x] `.env.example`, migrations, seed script
+- [x] GitHub App setup guide (permissions, events, callback URLs)
+- [x] README: local dev, production deployment, demo mode, configuration
+- [x] GitHub Actions CI: lint, typecheck, test, build, e2e
+- [x] Final `/verify` green

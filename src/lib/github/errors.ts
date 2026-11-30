@@ -15,7 +15,7 @@ const MESSAGES: Record<GitHubErrorCode, string> = {
   FORBIDDEN: "GitHub did not permit this request.",
   NOT_FOUND: "The resource was not found or is not accessible.",
   RATE_LIMITED: "GitHub rate limit reached. Try again shortly.",
-  CONFLICT: "GitHub reported a conflict with the current state.",
+  CONFLICT: "GitHub refused the change because the pull request changed or is not mergeable. Refresh and try again.",
   VALIDATION: "GitHub rejected the request as invalid.",
   UNAVAILABLE: "GitHub is unavailable right now.",
   UNKNOWN: "The GitHub request failed.",
@@ -55,7 +55,7 @@ export function codeForStatus(status: number, rateLimited: boolean): GitHubError
   if (status === 401) return "UNAUTHORIZED";
   if (status === 403) return "FORBIDDEN";
   if (status === 404) return "NOT_FOUND";
-  if (status === 409) return "CONFLICT";
+  if (status === 405 || status === 409) return "CONFLICT"; // 405: not mergeable, 409: head changed
   if (status === 422) return "VALIDATION";
   if (status >= 500) return "UNAVAILABLE";
   return "UNKNOWN";
