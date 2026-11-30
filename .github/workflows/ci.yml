@@ -86,8 +86,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose config --quiet
-        env:
-          POSTGRES_PASSWORD: config-check-only # ggignore: only renders the compose file, nothing starts
+      # Only renders the compose file (which requires .env); nothing starts.
+      - run: echo "POSTGRES_PASSWORD=config-check-only" > .env && docker compose config --quiet # ggignore
       - run: docker build --target runner -t pr-command-centre:ci .
       - run: docker build --target migrate -t pr-command-centre-migrate:ci .
