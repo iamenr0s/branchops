@@ -5,6 +5,11 @@
   ],
   "packageRules": [
     {
+      "description": "Merge minor and patch updates once all checks pass; majors still need a human",
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
       "description": "pnpm rejects packages published less than a day ago (minimumReleaseAge), so don't open PRs for them sooner",
       "matchDatasources": ["npm"],
       "minimumReleaseAge": "1 day"
