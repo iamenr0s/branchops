@@ -5,6 +5,11 @@
   ],
   "packageRules": [
     {
+      "description": "pnpm rejects packages published less than a day ago (minimumReleaseAge), so don't open PRs for them sooner",
+      "matchDatasources": ["npm"],
+      "minimumReleaseAge": "1 day"
+    },
+    {
       "description": "Hold TypeScript below 7 until typescript-eslint supports it",
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<7"
