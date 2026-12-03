@@ -1,27 +1,48 @@
-# PR Command Centre
+<h1 align="center">PR Command Centre</h1>
 
-A self-hostable dashboard for managing GitHub pull requests across many repositories, organisations and accounts from
-one interface: a dense PR table with filters and saved views, a detail panel with diffs and review actions, bulk
-operations, smart prioritisation, notifications (in-app, Slack, Microsoft Teams) and analytics.
+<p align="center"><em>Self-hosted dashboard for GitHub pull requests across many repositories, organisations and accounts.</em></p>
+
+<p align="center">
+  <a href="https://github.com/iamenr0s/branchops/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/iamenr0s/branchops/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="renovate.json"><img alt="Renovate" src="https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovate"></a>
+</p>
+
+<p align="center">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white">
+  <img alt="Prisma" src="https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
+  <img alt="Podman" src="https://img.shields.io/badge/Podman-892CA0?logo=podman&logoColor=white">
+</p>
+
+PR Command Centre puts every open pull request you care about, across repositories, organisations and GitHub
+accounts, into one dense table. You can see what is ready to merge, what is waiting on you and what is broken, and act
+on it without opening GitHub.
 
 It runs in **demo mode** out of the box, with generated data and simulated actions, so you can try everything without a
 GitHub account.
 
-## Contents
+## Features
 
-- [Quick start (demo)](#quick-start-demo)
-- [Local development](#local-development)
-- [Connecting GitHub](#connecting-github)
-- [Configuration](#configuration)
-- [Production deployment](#production-deployment)
-- [Testing](#testing)
-- [Project documentation](#project-documentation)
+* One PR table across repositories: sorting, grouping, column visibility, density, multi-select
+* Summary of the merge pipeline, instant search, advanced filters, predefined and saved custom views
+* Detail panel with rendered description, reviews, threads, syntax-highlighted diffs, commits, checks and timeline
+* Review and merge actions from the panel, always within GitHub permissions, branch protection and required checks
+* Bulk merge, approve, label, assign, close and update branch, with eligibility re-checked before each one
+* Transparent, configurable priority score and smart categories
+* Notifications in-app, to Slack and to Microsoft Teams
+* Analytics: time to merge, time to first review, throughput, CI failure rate, PR age, with documented formulas
+* GitHub App sign-in, tokens encrypted at rest, webhooks with polling fallback, audit log of every write
 
-## Quick start (demo)
+## Quick start
 
-Requires Docker (or Podman) with Compose.
+Needs Docker or Podman with Compose.
 
 ```sh
+git clone https://github.com/iamenr0s/branchops && cd branchops
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
 docker compose up --build
 ```
@@ -32,117 +53,34 @@ developers and 200+ pull requests (open, merged and closed) with mixed review st
 Dependabot/Renovate and stale PRs. Every write action works and is labelled **Simulated** in toasts, dialogs and the
 audit log; nothing is sent to GitHub. Demo data lives in memory and resets when the server restarts.
 
-## Local development
+To connect real GitHub accounts, see [Install and configure](docs/INSTALL.md).
 
-Requirements: Node.js 26, pnpm 12, Docker (for PostgreSQL).
+## Documentation
 
-```sh
-cp .env.example .env          # demo mode by default; set POSTGRES_PASSWORD and put it in DATABASE_URL too
-pnpm install
-docker compose up -d db       # PostgreSQL on 127.0.0.1:5432
-pnpm db:migrate               # apply migrations (creates new ones when the schema changes)
-pnpm db:seed                  # checks the schema and removes expired rows; no data to insert
-pnpm dev                      # http://localhost:3000
-```
-
-| Task | Command |
+| | |
 |---|---|
-| Dev server | `pnpm dev` |
-| Lint | `pnpm lint` |
-| Type check | `pnpm typecheck` |
-| Unit and integration tests | `pnpm test` |
-| End-to-end tests (demo mode) | `pnpm test:e2e` |
-| Production build | `pnpm build` then `pnpm start` |
-| Migrations / seed | `pnpm db:migrate` / `pnpm db:seed` |
-| Full stack in containers | `docker compose up --build` |
+| [Install and configure](docs/INSTALL.md) | Connecting GitHub, environment variables, production deployment, reverse proxy, backups |
+| [GitHub App setup](docs/GITHUB_APP_SETUP.md) | Registering the GitHub App: permissions, webhook events, callback URL |
+| [Development](docs/DEVELOPMENT.md) | Running from source, commands, tests |
+| [Architecture](docs/ARCHITECTURE.md) | Data flow, demo vs live data source, caching, decision records |
+| [GitHub API limitations](docs/GITHUB_API_LIMITATIONS.md) | What each action needs from the GitHub API, and what it cannot do |
+| [Analytics](docs/ANALYTICS.md) | How each metric is calculated |
+| [Specification](docs/SPEC.md) and [checklist](docs/CHECKLIST.md) | Product specification and implementation status |
 
-Demo mode does not need the database; live GitHub mode does (sessions, accounts, settings, audit log).
+## Contributing
 
-## Connecting GitHub
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the local checks and the pull request checklist.
+This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md).
 
-Live mode uses one GitHub App for sign-in, organisation access and user-attributed actions. Follow
-[docs/GITHUB_APP_SETUP.md](docs/GITHUB_APP_SETUP.md) to register it (permissions, webhook events, callback URL), then
-fill in the GitHub section of `.env` and set `DEMO_MODE=false`. Visitors can still choose **Explore the demo** on the
-sign-in page.
+## Security
 
-All GitHub calls happen on the server. Tokens are encrypted at rest (AES-256-GCM), never sent to the browser and never
-logged. Every action respects GitHub permissions, branch protection, required checks and reviews, and merge queues;
-there is no admin-override merge.
+See [SECURITY.md](SECURITY.md). Report vulnerabilities privately through a GitHub security advisory, not in a public
+issue.
 
-## Configuration
+## License
 
-All settings are environment variables; `.env.example` documents each one.
+This project is licensed under the [MIT License](LICENSE).
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `POSTGRES_PASSWORD` | `docker compose` | Password of the bundled PostgreSQL; URL-safe characters (`openssl rand -hex 24`) |
-| `DATABASE_URL` | live mode | PostgreSQL connection string (`pnpm dev` / `pnpm db:*`; Compose builds its own) |
-| `DEMO_MODE` | no | `true` (default) forces demo mode; `false` makes GitHub sign-in the default |
-| `AUTH_SECRET` | live mode | Auth.js session and CSRF secret (`openssl rand -base64 32`) |
-| `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | live mode | The GitHub App's OAuth client ID and secret |
-| `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY` | live mode | GitHub App identity and private key |
-| `GITHUB_WEBHOOK_SECRET` | recommended | Verifies webhook deliveries (`X-Hub-Signature-256`) |
-| `ENCRYPTION_KEYS` | live mode | Token encryption keys, `id:base64key[,old-id:old-key]` (first encrypts, all decrypt) |
-| `POLL_INTERVAL_SECONDS` | no | Polling fallback for missed webhooks; `0` disables (default 300) |
-| `APP_PORT` | no | Host port for `docker compose` (default 3000) |
+## Author Information
 
-If any live-mode variable is missing, the app runs in demo mode only.
-
-In-app settings (per user, stored in PostgreSQL): repository inclusion, favourites, groups and importance; saved
-views; priority-score rules and stale threshold; notification preferences and Slack/Teams webhooks.
-
-## Production deployment
-
-The image is a multi-stage build of Next.js' standalone output, running as the unprivileged `node` user with a
-built-in health check on `/api/health`.
-
-1. On the server, clone the repository and create `.env` from `.env.example` with live-mode values (see
-   [Connecting GitHub](#connecting-github)), including a strong `POSTGRES_PASSWORD` (`openssl rand -hex 24`). To use a
-   managed database instead, drop the `db` service and set `DATABASE_URL` in the `migrate` and `app` services.
-   PostgreSQL applies `POSTGRES_PASSWORD` only when it first creates the `pgdata` volume; to change it later, run
-   `ALTER USER prcc PASSWORD '…'` in the database as well.
-2. Start the stack:
-
-   ```sh
-   docker compose up -d --build
-   ```
-
-   The one-shot `migrate` service runs `prisma migrate deploy` and the seed before `app` starts, so upgrades apply
-   migrations automatically: `git pull && docker compose up -d --build`.
-   With **podman-compose**, which does not wait for `migrate` to finish, run it first:
-   `podman-compose up --build migrate && podman-compose up -d app`.
-3. Put a TLS-terminating reverse proxy (Caddy, nginx, Traefik) in front of port 3000 and serve it on the domain used in
-   the GitHub App's callback and webhook URLs. The proxy must pass `Host` (or `X-Forwarded-Host`): sign-in callbacks
-   and the CSRF origin check use it. HSTS is sent on every response and takes effect once served over HTTPS.
-4. Back up the PostgreSQL volume (`pgdata`) and keep `ENCRYPTION_KEYS` safe: without them stored tokens cannot be
-   decrypted and users must sign in again.
-
-Without Compose, build and run the image directly:
-
-```sh
-docker build --target runner -t pr-command-centre .
-docker build --target migrate -t pr-command-centre-migrate .
-docker run --rm --env-file .env pr-command-centre-migrate
-docker run -d --env-file .env -p 3000:3000 pr-command-centre
-```
-
-Security headers (CSP, `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies, HSTS) are set in
-`next.config.ts`. Run a single app instance: caches, rate-limit state and polling are per process (ADR-014, ADR-021).
-
-## Testing
-
-- `pnpm test` runs Vitest unit and integration tests (pure logic, server actions and the GitHub client against mocked
-  GitHub responses).
-- `pnpm test:e2e` runs Playwright against demo mode. Locally it starts `pnpm dev`; with `CI=true` it runs
-  `pnpm start` against a production build.
-- GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check, tests, build, end-to-end tests and the Docker build
-  on every push to `main` and every pull request.
-
-## Project documentation
-
-- [docs/SPEC.md](docs/SPEC.md): product specification
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): architecture and decision records
-- [docs/GITHUB_API_LIMITATIONS.md](docs/GITHUB_API_LIMITATIONS.md): GitHub API capabilities, permissions and limitations
-- [docs/GITHUB_APP_SETUP.md](docs/GITHUB_APP_SETUP.md): GitHub App registration
-- [docs/ANALYTICS.md](docs/ANALYTICS.md): how each analytics metric is calculated
-- [docs/CHECKLIST.md](docs/CHECKLIST.md): implementation checklist
+Author: iamenr0s

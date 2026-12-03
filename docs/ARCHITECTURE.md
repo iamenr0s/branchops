@@ -117,4 +117,4 @@ One multi-stage Dockerfile with two final targets: `runner` (Next standalone out
 
 ## Open questions
 
-- Compose was verified on the dev machine with podman-compose 1.6 (db healthy → migrate applied + seeded → app healthy). podman-compose ignores `service_completed_successfully` (README documents running `migrate` first) and Podman's OCI images drop Dockerfile `HEALTHCHECK`, so the compose file declares the healthcheck too. Docker Compose ordering is not yet exercised end-to-end; CI only runs `docker compose config`.
+- Compose was verified on the dev machine with podman-compose 1.6 (db healthy → migrate applied + seeded → app healthy). podman-compose ignores `service_completed_successfully` ([docs/INSTALL.md](INSTALL.md) documents running `migrate` first) and Podman's OCI images drop Dockerfile `HEALTHCHECK`, so the compose file declares the healthcheck too. Docker Compose ordering is not yet exercised end-to-end; CI only runs `docker compose config`.
