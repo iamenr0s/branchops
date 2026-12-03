@@ -1,6 +1,6 @@
 # Development
 
-Running PR Command Centre from source, and the test suites. For running it as a service, see [INSTALL.md](INSTALL.md).
+Running BranchOps from source, and the test suites. For running it as a service, see [INSTALL.md](INSTALL.md).
 
 ## Local development
 

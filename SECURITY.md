@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-PR Command Centre is released from `main`. Security fixes go into `main` only; run the latest commit.
+BranchOps is released from `main`. Security fixes go into `main` only; run the latest commit.
 
 ## Reporting a vulnerability
 
@@ -15,7 +15,7 @@ account.
 
 ## What is in scope
 
-PR Command Centre holds GitHub tokens that can approve and merge pull requests, so the most important issues are ones
+BranchOps holds GitHub tokens that can approve and merge pull requests, so the most important issues are ones
 that:
 
 - expose a GitHub token, an encryption key or a Slack/Teams webhook URL to the browser, logs or another user;

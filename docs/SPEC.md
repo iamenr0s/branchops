@@ -1,6 +1,6 @@
 Act as a senior full-stack engineer, software architect and UI/UX designer.
 
-Build a production-ready web application called **PR Command Centre** — a centralised dashboard for managing GitHub pull requests across multiple repositories, organisations and accounts from a single interface.
+Build a production-ready web application called **BranchOps** — a centralised dashboard for managing GitHub pull requests across multiple repositories, organisations and accounts from a single interface.
 
 ## 1. Technology stack
 

@@ -1,7 +1,7 @@
-<h1 align="center">PR Command Centre</h1>
+<h1 align="center">BranchOps</h1>
 
 <p align="center">
-  <img src="docs/logo-small.png" alt="PR Command Centre logo" width="180">
+  <img src="docs/logo-small.png" alt="BranchOps logo" width="180">
 </p>
 
 <p align="center"><em>Self-hosted dashboard for GitHub pull requests across many repositories, organisations and accounts.</em></p>
@@ -22,7 +22,7 @@
   <img alt="Podman" src="https://img.shields.io/badge/Podman-892CA0?logo=podman&logoColor=white">
 </p>
 
-PR Command Centre puts every open pull request you care about, across repositories, organisations and GitHub
+BranchOps puts every open pull request you care about, across repositories, organisations and GitHub
 accounts, into one dense table. You can see what is ready to merge, what is waiting on you and what is broken, and act
 on it without opening GitHub.
 

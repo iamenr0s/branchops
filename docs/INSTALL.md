@@ -64,10 +64,10 @@ built-in health check on `/api/health`.
 Without Compose, build and run the image directly:
 
 ```sh
-docker build --target runner -t pr-command-centre .
-docker build --target migrate -t pr-command-centre-migrate .
-docker run --rm --env-file .env pr-command-centre-migrate
-docker run -d --env-file .env -p 3000:3000 pr-command-centre
+docker build --target runner -t branchops .
+docker build --target migrate -t branchops-migrate .
+docker run --rm --env-file .env branchops-migrate
+docker run -d --env-file .env -p 3000:3000 branchops
 ```
 
 Security headers (CSP, `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies, HSTS) are set in

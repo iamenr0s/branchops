@@ -1,6 +1,6 @@
 # GitHub App setup
 
-PR Command Centre uses one **GitHub App** for both sign-in and repository access (ADR-003, ADR-011):
+BranchOps uses one **GitHub App** for both sign-in and repository access (ADR-003, ADR-011):
 
 - **Sign-in and user-attributed actions** use the app's OAuth credentials (user-to-server tokens), so reviews, merges
   and comments appear under the signed-in user and are limited to what that user may do.
@@ -16,7 +16,7 @@ Organisation settings → Developer settings → GitHub Apps).
 
 | Field | Value |
 |---|---|
-| GitHub App name | Anything unique, e.g. `acme-pr-command-centre`. Its URL slug becomes `GITHUB_APP_SLUG`. |
+| GitHub App name | Anything unique, e.g. `acme-branchops`. Its URL slug becomes `GITHUB_APP_SLUG`. |
 | Homepage URL | `<APP_URL>`, e.g. `https://prs.example.com` |
 | Callback URL | `<APP_URL>/api/auth/callback/github` |
 | Expire user authorization tokens | **On** (tokens are refreshed automatically) |
@@ -75,7 +75,7 @@ all listed keys decrypt. Remove the old key only after every user has signed in 
 ## 5. Install and sign in
 
 1. Install the app on each organisation or personal account (app page → Install App), choosing all or selected repositories.
-2. Open PR Command Centre and sign in with GitHub. Repositories from every installation you can access are discovered.
+2. Open BranchOps and sign in with GitHub. Repositories from every installation you can access are discovered.
 3. Settings → Accounts lets you connect further GitHub accounts and rediscover repositories; Settings → Repositories
    lets you include, exclude, favourite and group them.
 

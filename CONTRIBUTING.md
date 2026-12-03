@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking the time to contribute to PR Command Centre!
+Thanks for taking the time to contribute to BranchOps!
 
 ## Getting started
 
