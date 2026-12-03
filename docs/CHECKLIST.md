@@ -71,6 +71,6 @@ Tick an item only when it works end-to-end, including in demo mode. Spec referen
 - [x] Dockerfile (multi-stage, non-root), docker-compose (app + Postgres), healthcheck
 - [x] `.env.example`, migrations, seed script
 - [x] GitHub App setup guide (permissions, events, callback URLs)
-- [x] README: local dev, production deployment, demo mode, configuration
+- [x] README (demo mode) with docs/INSTALL.md (configuration, production deployment) and docs/DEVELOPMENT.md (local dev)
 - [x] GitHub Actions CI: lint, typecheck, test, build, e2e
 - [x] Final `/verify` green

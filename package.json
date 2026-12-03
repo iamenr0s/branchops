@@ -2,6 +2,7 @@
   "name": "pr-command-centre",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "next dev",

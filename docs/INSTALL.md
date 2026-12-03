@@ -1,0 +1,74 @@
+# Install and configure
+
+Connecting GitHub, configuration and production deployment. To try it first, the demo needs only the [quick start](../README.md#quick-start).
+
+## Connecting GitHub
+
+Live mode uses one GitHub App for sign-in, organisation access and user-attributed actions. Follow
+[docs/GITHUB_APP_SETUP.md](GITHUB_APP_SETUP.md) to register it (permissions, webhook events, callback URL), then
+fill in the GitHub section of `.env` and set `DEMO_MODE=false`. Visitors can still choose **Explore the demo** on the
+sign-in page.
+
+All GitHub calls happen on the server. Tokens are encrypted at rest (AES-256-GCM), never sent to the browser and never
+logged. Every action respects GitHub permissions, branch protection, required checks and reviews, and merge queues;
+there is no admin-override merge.
+
+## Configuration
+
+All settings are environment variables; `.env.example` documents each one.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `POSTGRES_PASSWORD` | `docker compose` | Password of the bundled PostgreSQL; URL-safe characters (`openssl rand -hex 24`) |
+| `DATABASE_URL` | live mode | PostgreSQL connection string (`pnpm dev` / `pnpm db:*`; Compose builds its own) |
+| `DEMO_MODE` | no | `true` (default) forces demo mode; `false` makes GitHub sign-in the default |
+| `AUTH_SECRET` | live mode | Auth.js session and CSRF secret (`openssl rand -base64 32`) |
+| `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | live mode | The GitHub App's OAuth client ID and secret |
+| `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY` | live mode | GitHub App identity and private key |
+| `GITHUB_WEBHOOK_SECRET` | recommended | Verifies webhook deliveries (`X-Hub-Signature-256`) |
+| `ENCRYPTION_KEYS` | live mode | Token encryption keys, `id:base64key[,old-id:old-key]` (first encrypts, all decrypt) |
+| `POLL_INTERVAL_SECONDS` | no | Polling fallback for missed webhooks; `0` disables (default 300) |
+| `APP_PORT` | no | Host port for `docker compose` (default 3000) |
+
+If any live-mode variable is missing, the app runs in demo mode only.
+
+In-app settings (per user, stored in PostgreSQL): repository inclusion, favourites, groups and importance; saved
+views; priority-score rules and stale threshold; notification preferences and Slack/Teams webhooks.
+
+## Production deployment
+
+The image is a multi-stage build of Next.js' standalone output, running as the unprivileged `node` user with a
+built-in health check on `/api/health`.
+
+1. On the server, clone the repository and create `.env` from `.env.example` with live-mode values (see
+   [Connecting GitHub](#connecting-github)), including a strong `POSTGRES_PASSWORD` (`openssl rand -hex 24`). To use a
+   managed database instead, drop the `db` service and set `DATABASE_URL` in the `migrate` and `app` services.
+   PostgreSQL applies `POSTGRES_PASSWORD` only when it first creates the `pgdata` volume; to change it later, run
+   `ALTER USER prcc PASSWORD '…'` in the database as well.
+2. Start the stack:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+   The one-shot `migrate` service runs `prisma migrate deploy` and the seed before `app` starts, so upgrades apply
+   migrations automatically: `git pull && docker compose up -d --build`.
+   With **podman-compose**, which does not wait for `migrate` to finish, run it first:
+   `podman-compose up --build migrate && podman-compose up -d app`.
+3. Put a TLS-terminating reverse proxy (Caddy, nginx, Traefik) in front of port 3000 and serve it on the domain used in
+   the GitHub App's callback and webhook URLs. The proxy must pass `Host` (or `X-Forwarded-Host`): sign-in callbacks
+   and the CSRF origin check use it. HSTS is sent on every response and takes effect once served over HTTPS.
+4. Back up the PostgreSQL volume (`pgdata`) and keep `ENCRYPTION_KEYS` safe: without them stored tokens cannot be
+   decrypted and users must sign in again.
+
+Without Compose, build and run the image directly:
+
+```sh
+docker build --target runner -t pr-command-centre .
+docker build --target migrate -t pr-command-centre-migrate .
+docker run --rm --env-file .env pr-command-centre-migrate
+docker run -d --env-file .env -p 3000:3000 pr-command-centre
+```
+
+Security headers (CSP, `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies, HSTS) are set in
+`next.config.ts`. Run a single app instance: caches, rate-limit state and polling are per process (ADR-014, ADR-021).
