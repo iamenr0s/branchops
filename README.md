@@ -1,5 +1,9 @@
 <h1 align="center">PR Command Centre</h1>
 
+<p align="center">
+  <img src="docs/logo-small.png" alt="PR Command Centre logo" width="180">
+</p>
+
 <p align="center"><em>Self-hosted dashboard for GitHub pull requests across many repositories, organisations and accounts.</em></p>
 
 <p align="center">
