@@ -142,7 +142,7 @@ export async function sendTestWebhookAction(input: unknown): Promise<ActionResul
   const ctx = await getRequestContext();
   if (ctx.mode === "anonymous") return { ok: false, error: "Sign in required" };
   const actor = (await (await getDataSource(ctx)).getViewer()).login;
-  const res = await deliver(ctx, actor, parsed.data.kind, { title: "PR Command Centre: test notification", url: null }, { action: "notifications.webhook.test", target: parsed.data.kind.toLowerCase() });
+  const res = await deliver(ctx, actor, parsed.data.kind, { title: "BranchOps: test notification", url: null }, { action: "notifications.webhook.test", target: parsed.data.kind.toLowerCase() });
   if (res.ok) return { ok: true, data: null, simulated: ctx.mode === "demo" };
   const message: Record<string, string> = {
     NOT_CONFIGURED: "Save and enable the webhook first.",

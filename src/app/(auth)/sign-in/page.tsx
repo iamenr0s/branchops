@@ -24,7 +24,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <div className="flex w-full max-w-sm flex-col gap-6 rounded-lg border bg-card p-6">
         <div className="flex flex-col gap-1">
           <GitPullRequestArrow className="size-6" aria-hidden />
-          <h1 className="text-lg font-semibold">PR Command Centre</h1>
+          <h1 className="text-lg font-semibold">BranchOps</h1>
           <p className="text-sm text-muted-foreground">Manage pull requests across repositories, organisations and accounts.</p>
         </div>
         {error ? (

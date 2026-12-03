@@ -24,7 +24,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
   return (
     <div className={cn("flex h-12 items-center gap-2 px-3 font-semibold", collapsed && "justify-center px-0")}>
       <GitPullRequestArrow className="size-5 shrink-0" aria-hidden />
-      {collapsed ? <span className="sr-only">PR Command Centre</span> : <span className="truncate text-sm">PR Command Centre</span>}
+      {collapsed ? <span className="sr-only">BranchOps</span> : <span className="truncate text-sm">BranchOps</span>}
     </div>
   );
 }
