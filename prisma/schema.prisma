@@ -1,4 +1,4 @@
-// PR Command Centre — persistent settings. PR data itself lives in GitHub (or the demo store), never here.
+// BranchOps — persistent settings. PR data itself lives in GitHub (or the demo store), never here.
 
 generator client {
   provider = "prisma-client"

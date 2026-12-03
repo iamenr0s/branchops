@@ -204,7 +204,7 @@ async function deliverChannel(ctx: UserContext, viewer: string, channel: "slack"
   }
   const rest = claimed.length - sent;
   if (rest > 0 && !throttled)
-    await deliver(ctx, viewer, CHANNEL_KIND[channel], { title: `PR Command Centre: ${rest} more notification${rest === 1 ? "" : "s"}, see the notification centre`, url: null }, { action: `notification.${channel}`, target: "digest" });
+    await deliver(ctx, viewer, CHANNEL_KIND[channel], { title: `BranchOps: ${rest} more notification${rest === 1 ? "" : "s"}, see the notification centre`, url: null }, { action: `notification.${channel}`, target: "digest" });
   // Every claimed event counts as handled (sent, summarised or dropped on 429), so it is never re-sent.
   for (const { key } of claimed) await completeIdempotent(ctx, key, true);
 }

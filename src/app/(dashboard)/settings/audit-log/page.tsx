@@ -16,7 +16,7 @@ export default async function AuditLogPage() {
     <div className="flex flex-col gap-4 p-4">
       <div>
         <h1 className="text-base font-semibold">Audit log</h1>
-        <p className="text-sm text-muted-foreground">Every write you made through PR Command Centre, including refused and failed attempts. Content such as comment text is never stored.</p>
+        <p className="text-sm text-muted-foreground">Every write you made through BranchOps, including refused and failed attempts. Content such as comment text is never stored.</p>
       </div>
       {entries.length === 0 ? (
         <EmptyState icon={ScrollText} title="No actions yet" description="Reviews, merges, label changes and other actions you take will be listed here." />

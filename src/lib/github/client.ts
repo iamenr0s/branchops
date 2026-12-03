@@ -35,7 +35,7 @@ function isReadOnly(options: Record<string, unknown>): boolean {
  * in-flight de-duplication of identical reads, and conversion to typed, redacted errors.
  */
 export function createGitHubClient({ token, owner, sleep = defaultSleep, random = Math.random, baseUrl }: GitHubClientOptions): Octokit {
-  const octokit = new Octokit({ auth: token, userAgent: "pr-command-centre", ...(baseUrl ? { baseUrl } : {}) });
+  const octokit = new Octokit({ auth: token, userAgent: "branchops", ...(baseUrl ? { baseUrl } : {}) });
 
   octokit.hook.wrap("request", async (request, options) => {
     const opts = options as unknown as Record<string, unknown>;

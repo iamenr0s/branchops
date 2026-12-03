@@ -7,7 +7,7 @@ import "./globals.css";
 const sans = Atkinson_Hyperlegible_Next({ subsets: ["latin", "latin-ext"], variable: "--font-atkinson", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "PR Command Centre",
+  title: "BranchOps",
   description: "Manage GitHub pull requests across repositories, organisations and accounts.",
 };
 
