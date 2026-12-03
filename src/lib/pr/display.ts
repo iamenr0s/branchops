@@ -19,7 +19,8 @@ export const REVIEW_DISPLAY: Record<ReviewDecision, { label: string; tone: Tone 
 
 export const READINESS_DISPLAY: Record<MergeReadiness, { label: string; tone: Tone }> = {
   READY: { label: "Ready", tone: "success" },
-  BLOCKED: { label: "Blocked", tone: "failure" },
+  // Amber, not red: blocked means action is needed (reviews, checks); red is kept for things that are broken.
+  BLOCKED: { label: "Blocked", tone: "pending" },
   PENDING: { label: "Pending", tone: "pending" },
   DRAFT: { label: "Draft", tone: "draft" },
   CLOSED: { label: "Closed", tone: "neutral" },

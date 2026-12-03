@@ -5,25 +5,27 @@
 
 :root {
   --radius: 0.5rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  /* Neutrals lean slightly blue-slate ("ink on paper"); --branch is the one non-status accent (focus, active filter). */
+  --background: oklch(0.99 0.004 240);
+  --foreground: oklch(0.23 0.025 255);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.23 0.025 255);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.23 0.025 255);
+  --primary: oklch(0.27 0.03 255);
+  --primary-foreground: oklch(0.98 0.004 240);
+  --secondary: oklch(0.96 0.007 250);
+  --secondary-foreground: oklch(0.27 0.03 255);
+  --muted: oklch(0.96 0.007 250);
+  --muted-foreground: oklch(0.5 0.02 255);
+  --accent: oklch(0.95 0.01 250);
+  --accent-foreground: oklch(0.23 0.025 255);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.45 0 0);
-  --sidebar: oklch(0.985 0 0);
+  --border: oklch(0.9 0.01 250);
+  --input: oklch(0.9 0.01 250);
+  --branch: oklch(0.5 0.16 262);
+  --ring: var(--branch);
+  --sidebar: oklch(0.97 0.006 250);
 
   /* Status colours (CLAUDE.md rule 9): green success, red failure, amber pending, grey draft. */
   /* Light-mode values are dark enough for small text (>= 4.5:1 on white), not just icons. */
@@ -34,25 +36,26 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.2 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.72 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: oklch(0.19 0.015 255);
+  --foreground: oklch(0.95 0.005 250);
+  --card: oklch(0.22 0.016 255);
+  --card-foreground: oklch(0.95 0.005 250);
+  --popover: oklch(0.24 0.016 255);
+  --popover-foreground: oklch(0.95 0.005 250);
+  --primary: oklch(0.93 0.008 250);
+  --primary-foreground: oklch(0.22 0.02 255);
+  --secondary: oklch(0.27 0.018 255);
+  --secondary-foreground: oklch(0.95 0.005 250);
+  --muted: oklch(0.27 0.018 255);
+  --muted-foreground: oklch(0.73 0.015 250);
+  --accent: oklch(0.28 0.02 255);
+  --accent-foreground: oklch(0.95 0.005 250);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --sidebar: oklch(0.17 0 0);
+  --branch: oklch(0.72 0.13 262);
+  --ring: var(--branch);
+  --sidebar: oklch(0.17 0.014 255);
 
   --status-success: oklch(0.72 0.16 150);
   --status-failure: oklch(0.7 0.19 25);
@@ -84,12 +87,17 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
+  --color-branch: var(--branch);
   --color-success: var(--status-success);
   --color-failure: var(--status-failure);
   --color-pending: var(--status-pending);
   --color-draft: var(--status-draft);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* Atkinson draws heavier than system fonts; its variable axis lets the named weights sit lighter to keep dense rows calm. */
+  --font-weight-medium: 460;
+  --font-weight-semibold: 560;
+  --font-weight-bold: 660;
 }
 
 @layer base {
