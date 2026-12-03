@@ -17,8 +17,17 @@ export async function copyText(text: string, what: string) {
 }
 
 export function RowActions({ pr, onPatchFilters }: { pr: PullRequest; onPatchFilters: (p: Partial<FilterState>) => void }) {
+  // Live PRs open on GitHub; demo PRs have no URL, so open this app's deep link instead.
+  const href = pr.url ?? `?pr=${encodeURIComponent(pr.id)}`;
+  const label = pr.url ? "Open on GitHub in a new tab" : "Open in a new tab";
   return (
-    <DropdownMenu>
+    <div className="flex items-center justify-end">
+      <Button variant="ghost" size="icon" className="size-7" asChild>
+        <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label}: ${pr.repoFullName}#${pr.number}`} title={label}>
+          <ExternalLink className="size-4" aria-hidden />
+        </a>
+      </Button>
+      <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="size-7" aria-label={`Actions for ${pr.repoFullName}#${pr.number}`}>
           <MoreHorizontal className="size-4" aria-hidden />
@@ -43,6 +52,7 @@ export function RowActions({ pr, onPatchFilters }: { pr: PullRequest; onPatchFil
           <User aria-hidden />Only PRs by {pr.author.login}
         </DropdownMenuItem>
       </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenu>
+    </div>
   );
 }

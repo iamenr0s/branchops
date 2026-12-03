@@ -50,7 +50,15 @@ export function PrTable({
   title?: string;
 }) {
   const [density, setDensity] = useLocalStorage<Density>(PREF_KEYS.density, "compact");
-  const [visibility, setVisibility] = useLocalStorage<ColumnVisibilityState>(PREF_KEYS.columns, { org: false });
+  const [visibility, setVisibility] = useLocalStorage<ColumnVisibilityState>(PREF_KEYS.columns, {
+    org: false,
+    author: false,
+    branches: false,
+    category: false,
+    conversations: false,
+    changes: false,
+    created: false,
+  });
   const [storedGroup, setGroupBy] = useLocalStorage<GroupBy>(PREF_KEYS.groupBy, "none");
   const [storedPageSize, setPageSize] = useLocalStorage<number>(PREF_KEYS.pageSize, 25);
   const groupBy = GROUP_OPTIONS.some(([v]) => v === storedGroup) ? storedGroup : "none";
