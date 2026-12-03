@@ -20,7 +20,7 @@ test.describe("demo dashboard", () => {
   test("clicking a summary card filters the table and updates the URL", async ({ page }) => {
     await page.goto("/");
     const card = page.getByRole("group", { name: "Summary" }).getByRole("button", { name: /Failed checks/ });
-    const count = Number(await card.locator("span").last().textContent());
+    const count = Number(await card.getByText(/^\d+$/).textContent());
     await card.click();
     await expect(page).toHaveURL(/view=failed-checks/);
     await expect(card).toHaveAttribute("aria-pressed", "true");

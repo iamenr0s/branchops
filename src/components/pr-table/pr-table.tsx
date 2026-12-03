@@ -29,6 +29,9 @@ import type { PullRequest } from "@/types/pr";
 
 const resolve = <T,>(updater: Updater<T>, prev: T): T => (typeof updater === "function" ? (updater as (p: T) => T)(prev) : updater);
 
+// Quick actions stay in view when the table scrolls sideways on narrower screens.
+const STICKY_ACTIONS = "sticky right-0 z-10 bg-background shadow-[-1px_0_0_var(--border)]";
+
 export function PrTable({
   rows,
   now,
@@ -138,7 +141,7 @@ export function PrTable({
                   return (
                     <TableHead
                       key={header.id}
-                      className="h-8 text-xs whitespace-nowrap"
+                      className={cn("h-8 text-xs whitespace-nowrap", header.column.id === "actions" && STICKY_ACTIONS)}
                       aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
                     >
                       {header.isPlaceholder ? null : header.column.getCanSort() ? (
@@ -197,7 +200,7 @@ export function PrTable({
                 return (
                   <TableRow key={row.id} data-state={row.getIsSelected() ? "selected" : undefined}>
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className={cn(cellPadding, "align-middle")}>
+                      <TableCell key={cell.id} className={cn(cellPadding, "align-middle", cell.column.id === "actions" && STICKY_ACTIONS)}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}
