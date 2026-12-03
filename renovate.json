@@ -8,6 +8,12 @@
       "description": "Hold TypeScript below 7 until typescript-eslint supports it",
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<7"
+    },
+    {
+      "description": "Stay on Postgres 17: a major upgrade needs a data migration for existing volumes",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres", "docker.io/library/postgres"],
+      "allowedVersions": "<18"
     }
   ]
 }
