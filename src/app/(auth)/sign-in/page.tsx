@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import { AdminLoginForm } from "@/components/auth/admin-login-form";
 import { AdminSetupForm } from "@/components/auth/admin-setup-form";
 import { FormError } from "@/components/auth/form-error";
+import { MfaLoginForm } from "@/components/auth/mfa-login-form";
 import { Button } from "@/components/ui/button";
 import { isDemoOnly } from "@/lib/env";
 import { adminLogoutAction } from "@/server/actions/admin";
 import { signInWithGitHub, startDemo } from "@/server/actions/session";
 import { getRequestContext } from "@/server/context";
-import { adminExists, getAdminSession, setupTokenRequired } from "@/server/services/admin-auth";
+import { adminExists, getAdminSession, hasPendingMfa, setupTokenRequired } from "@/server/services/admin-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,13 @@ const ERRORS: Record<string, string> = {
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   // Step 1 (ADR-031): the instance admin login, or creating the admin on first run.
   if (!(await getAdminSession())) {
+    if (await hasPendingMfa()) {
+      return (
+        <SignInCard intro="Enter the code from your authenticator app to finish logging in.">
+          <MfaLoginForm />
+        </SignInCard>
+      );
+    }
     const firstRun = !(await adminExists());
     return (
       <SignInCard

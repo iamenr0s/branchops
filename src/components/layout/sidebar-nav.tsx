@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { BarChart3, Bell, BellRing, Bookmark, Building2, FolderGit2, Gauge, LayoutDashboard, ListFilter, ScrollText, Star, User, Users } from "lucide-react";
+import { BarChart3, Bell, BellRing, Bookmark, Building2, FolderGit2, Gauge, LayoutDashboard, ListFilter, ScrollText, ShieldCheck, Star, User, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
@@ -133,6 +133,7 @@ export function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNa
         <NavItem href="/settings/scoring" label="Prioritisation" icon={Gauge} active={pathname === "/settings/scoring"} collapsed={collapsed} />
         <NavItem href="/settings/notifications" label="Notification settings" icon={Bell} active={pathname === "/settings/notifications"} collapsed={collapsed} />
         <NavItem href="/settings/audit-log" label="Audit log" icon={ScrollText} active={pathname === "/settings/audit-log"} collapsed={collapsed} />
+        <NavItem href="/settings/admin" label="Admin account" icon={ShieldCheck} active={pathname === "/settings/admin"} collapsed={collapsed} />
       </div>
     </nav>
   );
