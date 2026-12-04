@@ -39,6 +39,8 @@ GitHub account.
 * Transparent, configurable priority score and smart categories
 * Notifications in-app, to Slack and to Microsoft Teams
 * Analytics: time to merge, time to first review, throughput, CI failure rate, PR age, with documented formulas
+* Admin login protecting the whole instance: first-run setup, lockout after failed attempts, password change, optional
+  two-step verification (any authenticator app) with recovery codes
 * GitHub App sign-in, tokens encrypted at rest, webhooks with polling fallback, audit log of every write
 
 ## Quick start
@@ -47,12 +49,18 @@ Needs Docker or Podman with Compose.
 
 ```sh
 git clone https://github.com/iamenr0s/branchops && cd branchops
-echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+cat > .env <<EOF
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+ADMIN_SETUP_TOKEN=$(openssl rand -hex 24)
+ENCRYPTION_KEYS=k1:$(openssl rand -base64 32)
+EOF
 docker compose up --build
 ```
 
 Compose refuses to start without `POSTGRES_PASSWORD`. Open <http://localhost:3000> and create the admin account that
-protects the instance ([details](docs/INSTALL.md#admin-login)). With no GitHub settings in `.env`,
+protects the instance; the form asks for the `ADMIN_SETUP_TOKEN` from `.env`, so nobody else can claim it first.
+`ENCRYPTION_KEYS` lets you turn on two-step verification in **Settings → Admin account**
+([details](docs/INSTALL.md#admin-login)). With no GitHub settings in `.env`,
 the app runs in demo mode: 2 organisations, 5+ repositories, 10+
 developers and 200+ pull requests (open, merged and closed) with mixed review states, CI results, conflicts,
 Dependabot/Renovate and stale PRs. Every write action works and is labelled **Simulated** in toasts, dialogs and the

@@ -46,6 +46,7 @@ All settings are environment variables; `.env.example` documents each one.
 | `ADMIN_SETUP_TOKEN` | recommended | Required on the first-run admin setup form when set (`openssl rand -hex 24`) |
 | `DEMO_MODE` | no | `true` (default) forces demo mode; `false` makes GitHub sign-in the default |
 | `AUTH_SECRET` | live mode | Auth.js session and CSRF secret (`openssl rand -base64 32`) |
+| `AUTH_URL` | recommended in production | Public URL of the deployment (e.g. `https://prs.example.com`); Auth.js builds callback URLs from it instead of the request's `Host` header |
 | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | live mode | The GitHub App's OAuth client ID and secret |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY` | live mode | GitHub App identity and private key |
 | `GITHUB_WEBHOOK_SECRET` | recommended | Verifies webhook deliveries (`X-Hub-Signature-256`) |
