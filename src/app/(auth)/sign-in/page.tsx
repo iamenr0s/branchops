@@ -1,9 +1,10 @@
-import { FlaskConical, GitPullRequestArrow, LogOut } from "lucide-react";
+import { FlaskConical, LogOut } from "lucide-react";
 import { redirect } from "next/navigation";
 import { AdminLoginForm } from "@/components/auth/admin-login-form";
 import { AdminSetupForm } from "@/components/auth/admin-setup-form";
 import { FormError } from "@/components/auth/form-error";
 import { MfaLoginForm } from "@/components/auth/mfa-login-form";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { Button } from "@/components/ui/button";
 import { isDemoOnly } from "@/lib/env";
 import { adminLogoutAction } from "@/server/actions/admin";
@@ -70,7 +71,7 @@ function SignInCard({ intro, children }: { intro: string; children: React.ReactN
     <main className="flex min-h-dvh items-center justify-center p-4">
       <div className="flex w-full max-w-sm flex-col gap-6 rounded-lg border bg-card p-6">
         <div className="flex flex-col gap-1">
-          <GitPullRequestArrow className="size-6" aria-hidden />
+          <BrandLogo className="mb-1 size-10" />
           <h1 className="text-lg font-semibold">BranchOps</h1>
           <p className="text-sm text-muted-foreground">{intro}</p>
         </div>
