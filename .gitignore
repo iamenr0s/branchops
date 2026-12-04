@@ -20,3 +20,4 @@ AGENT.md
 
 .DS_Store
 src/generated/
+tests/e2e/.auth/

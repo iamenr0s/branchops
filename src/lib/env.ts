@@ -5,6 +5,8 @@ const optional = z.string().trim().min(1).optional();
 
 const schema = z.object({
   DEMO_MODE: z.enum(["true", "false"]).optional(),
+  // When set, the first-run admin setup form must present it (ADR-031).
+  ADMIN_SETUP_TOKEN: optional,
   AUTH_SECRET: optional,
   AUTH_GITHUB_ID: optional,
   AUTH_GITHUB_SECRET: optional,

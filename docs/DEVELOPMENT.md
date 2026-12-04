@@ -33,6 +33,7 @@ Demo mode does not need the database; live GitHub mode does (sessions, accounts,
 - `pnpm test` runs Vitest unit and integration tests (pure logic, server actions and the GitHub client against mocked
   GitHub responses).
 - `pnpm test:e2e` runs Playwright against demo mode. Locally it starts `pnpm dev`; with `CI=true` it runs
-  `pnpm start` against a production build.
+  `pnpm start` against a production build. It needs a migrated database: a setup step creates the admin `e2e-admin`
+  on a fresh one, or logs in with `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PASSWORD` when the database already has an admin.
 - GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check, tests, build, end-to-end tests and the Docker build
   on every push to `main` and every pull request.

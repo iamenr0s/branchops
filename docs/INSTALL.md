@@ -2,12 +2,27 @@
 
 Connecting GitHub, configuration and production deployment. To try it first, the demo needs only the [quick start](../README.md#quick-start).
 
+## Admin login
+
+Every page, API and action, in demo and live mode, sits behind one local admin account. GitHub sign-in only works
+after it. Only the health check (`/api/health`) and GitHub webhooks (signature-verified) are reachable without it.
+
+- **First run:** the first visit to the sign-in page asks you to create the admin (username, and a password of at least
+  12 characters). Until you do, anyone who can reach the port could claim it, so finish setup before exposing the
+  instance, or set `ADMIN_SETUP_TOKEN`: the setup form then asks for it.
+- **Lockout:** 5 failed attempts from one address within 15 minutes lock that address for 30 seconds, doubling on each
+  lockout up to 15 minutes; 20 failures for the username from any address lock the username the same way. Lockouts are
+  stored in the database, so they survive restarts.
+- **Sessions** last 7 days. **Log out** in the account menu ends the admin session, the demo choice and any GitHub session.
+- **Forgotten password:** delete the admin and set it up again:
+  `docker compose exec db psql -U prcc -d prcc -c 'DELETE FROM "AdminUser"'`. This also ends every admin session.
+
 ## Connecting GitHub
 
 Live mode uses one GitHub App for sign-in, organisation access and user-attributed actions. Follow
 [docs/GITHUB_APP_SETUP.md](GITHUB_APP_SETUP.md) to register it (permissions, webhook events, callback URL), then
-fill in the GitHub section of `.env` and set `DEMO_MODE=false`. Visitors can still choose **Explore the demo** on the
-sign-in page.
+fill in the GitHub section of `.env` and set `DEMO_MODE=false`. After the admin login you can still choose
+**Explore the demo** on the sign-in page.
 
 All GitHub calls happen on the server. Tokens are encrypted at rest (AES-256-GCM), never sent to the browser and never
 logged. Every action respects GitHub permissions, branch protection, required checks and reviews, and merge queues;
@@ -20,7 +35,8 @@ All settings are environment variables; `.env.example` documents each one.
 | Variable | Required | Purpose |
 |---|---|---|
 | `POSTGRES_PASSWORD` | `docker compose` | Password of the bundled PostgreSQL; URL-safe characters (`openssl rand -hex 24`) |
-| `DATABASE_URL` | live mode | PostgreSQL connection string (`pnpm dev` / `pnpm db:*`; Compose builds its own) |
+| `DATABASE_URL` | yes | PostgreSQL connection string (`pnpm dev` / `pnpm db:*`; Compose builds its own) |
+| `ADMIN_SETUP_TOKEN` | recommended | Required on the first-run admin setup form when set (`openssl rand -hex 24`) |
 | `DEMO_MODE` | no | `true` (default) forces demo mode; `false` makes GitHub sign-in the default |
 | `AUTH_SECRET` | live mode | Auth.js session and CSRF secret (`openssl rand -base64 32`) |
 | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | live mode | The GitHub App's OAuth client ID and secret |

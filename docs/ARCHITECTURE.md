@@ -115,6 +115,26 @@ Metrics (`src/lib/analytics/metrics.ts`) are pure functions over the same `Pulls
 ### ADR-030: Container layout and seeding
 One multi-stage Dockerfile with two final targets: `runner` (Next standalone output, non-root `node`, healthcheck) and `migrate` (build stage with the Prisma CLI, runs `prisma migrate deploy` then the seed). Compose runs `migrate` to completion before `app`, so upgrades migrate automatically and the runtime image carries no CLI or dev dependencies. Every table holds per-user data created on sign-in and demo data is in memory (ADR-008), so `prisma/seed.ts` inserts nothing: it checks that migrations are applied and removes expired idempotency keys and webhook deliveries older than 30 days (GitHub redelivers for at most 3).
 
+### ADR-031: One local admin login gates the instance
+Before, demo mode had no login at all and live mode let any GitHub user sign in. Now one local admin account
+(`AdminUser`, at most one row: unique `singleton` column plus a check constraint) gates everything, in both modes and
+before any GitHub sign-in, like lanwarden. Enforcement is in `getRequestContext`, which returns `anonymous` without a
+valid admin session; every page, API route and action already refuses that context. `src/proxy.ts` adds an optimistic
+cookie-presence redirect/401 (so page code does not run and client navigations are covered), and the Auth.js route
+(including the OAuth callback) refuses requests without the admin session. Open: `/sign-in`, `/api/health`,
+`/api/webhooks/github`.
+Passwords are scrypt (N=2^15, r=8, p=1, parameters stored in the hash); an unknown username runs scrypt against a dummy
+hash. Sessions are 32 random bytes in an httpOnly, SameSite=Lax cookie (Lax so the GitHub OAuth callback carries it),
+stored only as SHA-256, 7 days. Failed logins are throttled per address (5 per 15 min) and per username (20), lockouts
+double from 30 s to 15 min and live in `LoginThrottle` so restarts don't reset them. The address is the last
+`X-Forwarded-For` entry (Next sets it to the socket address); a client that reaches the app directly can forge it,
+which only weakens the per-address limit. First-run setup is open to whoever arrives first unless `ADMIN_SETUP_TOKEN`
+is set. Setup, login and logout are authentication, not PR mutations: they are zod-validated and audited (`AuditLog`
+with no `userId`, actor `admin:<name>` or `anonymous`; typed usernames are never logged) but skip the idempotency and
+eligibility steps. Consequence: demo-only deployments now need the database too (Compose already provides it).
+Accepted: anyone can lock the admin out for up to 15 minutes at a time by failing the username limit; recovery from a
+forgotten password is deleting the `AdminUser` row (docs/INSTALL.md). No in-app password change yet.
+
 ## Open questions
 
 - Compose was verified on the dev machine with podman-compose 1.6 (db healthy → migrate applied + seeded → app healthy). podman-compose ignores `service_completed_successfully` ([docs/INSTALL.md](INSTALL.md) documents running `migrate` first) and Podman's OCI images drop Dockerfile `HEALTHCHECK`, so the compose file declares the healthcheck too. Docker Compose ordering is not yet exercised end-to-end; CI only runs `docker compose config`.

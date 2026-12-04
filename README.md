@@ -51,7 +51,8 @@ echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
 docker compose up --build
 ```
 
-Compose refuses to start without `POSTGRES_PASSWORD`. Open <http://localhost:3000>. With no GitHub settings in `.env`,
+Compose refuses to start without `POSTGRES_PASSWORD`. Open <http://localhost:3000> and create the admin account that
+protects the instance ([details](docs/INSTALL.md#admin-login)). With no GitHub settings in `.env`,
 the app runs in demo mode: 2 organisations, 5+ repositories, 10+
 developers and 200+ pull requests (open, merged and closed) with mixed review states, CI results, conflicts,
 Dependabot/Renovate and stale PRs. Every write action works and is labelled **Simulated** in toasts, dialogs and the

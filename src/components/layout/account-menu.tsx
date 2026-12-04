@@ -1,12 +1,13 @@
 "use client";
 
-import { FolderGit2, LogIn, LogOut, Users } from "lucide-react";
+import { FolderGit2, Lock, LogIn, LogOut, Users } from "lucide-react";
 import Link from "next/link";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { adminLogoutAction } from "@/server/actions/admin";
 import { exitDemo, signInWithGitHub, signOutAction } from "@/server/actions/session";
 import type { DataSourceMode, Viewer } from "@/types/pr";
 
@@ -33,7 +34,7 @@ export function AccountMenu({ viewer, mode, canLeaveDemo }: { viewer: Viewer; mo
         {mode === "github" ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void signOutAction()}><LogOut aria-hidden />Sign out</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void signOutAction()}><LogOut aria-hidden />Sign out of GitHub</DropdownMenuItem>
           </>
         ) : canLeaveDemo ? (
           <>
@@ -42,6 +43,8 @@ export function AccountMenu({ viewer, mode, canLeaveDemo }: { viewer: Viewer; mo
             <DropdownMenuItem onSelect={() => void exitDemo()}><LogOut aria-hidden />Exit demo</DropdownMenuItem>
           </>
         ) : null}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void adminLogoutAction()}><Lock aria-hidden />Log out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
