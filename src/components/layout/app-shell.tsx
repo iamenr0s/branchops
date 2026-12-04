@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { Command, GitPullRequestArrow, Keyboard, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Command, Keyboard, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Suspense, useCallback, useState } from "react";
 import { CommandPalette } from "@/components/command-palette/command-palette";
 import { ShortcutsDialog } from "@/components/command-palette/shortcuts-dialog";
@@ -11,6 +11,7 @@ import { DemoBanner } from "@/components/layout/demo-banner";
 import { GLOBAL_SEARCH_ID, GlobalSearch } from "@/components/layout/global-search";
 import { RefreshButton } from "@/components/layout/refresh-button";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -23,7 +24,7 @@ import { PREF_KEYS, type Density } from "@/lib/preferences";
 function Brand({ collapsed }: { collapsed: boolean }) {
   return (
     <div className={cn("flex h-12 items-center gap-2 px-3 font-semibold", collapsed && "justify-center px-0")}>
-      <GitPullRequestArrow className="size-5 shrink-0" aria-hidden />
+      <BrandLogo className="size-6 shrink-0" />
       {collapsed ? <span className="sr-only">BranchOps</span> : <span className="truncate text-sm">BranchOps</span>}
     </div>
   );
