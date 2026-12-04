@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { hashPassword, verifyPassword } from "@/lib/crypto/password";
+
+describe("admin password hashing", () => {
+  it("verifies the right password and rejects a wrong one", async () => {
+    const hash = await hashPassword("correct horse battery");
+    expect(hash).toMatch(/^scrypt\$15\$8\$1\$/);
+    expect(await verifyPassword("correct horse battery", hash)).toBe(true);
+    expect(await verifyPassword("correct horse batterY", hash)).toBe(false);
+  });
+
+  it("salts each hash", async () => {
+    expect(await hashPassword("same password here")).not.toBe(await hashPassword("same password here"));
+  });
+
+  it("rejects malformed or out-of-bounds hashes without throwing", async () => {
+    const hash = await hashPassword("correct horse battery");
+    expect(await verifyPassword("x", "not-a-hash")).toBe(false);
+    expect(await verifyPassword("correct horse battery", hash.replace("scrypt$15$", "scrypt$30$"))).toBe(false);
+    expect(await verifyPassword("correct horse battery", `${hash}$extra`)).toBe(false);
+  });
+});

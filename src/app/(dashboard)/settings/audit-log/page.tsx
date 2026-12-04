@@ -1,4 +1,5 @@
 import { ScrollText } from "lucide-react";
+import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/shared/empty-state";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,7 +11,9 @@ export const dynamic = "force-dynamic";
 const RESULT_TONE: Record<AuditView["result"], string> = { SUCCESS: "text-success", FAILURE: "text-failure", REJECTED: "text-pending" };
 
 export default async function AuditLogPage() {
-  const entries = await listAudit(await getRequestContext());
+  const ctx = await getRequestContext();
+  if (ctx.mode === "anonymous") redirect("/sign-in");
+  const entries = await listAudit(ctx);
   const now = new Date();
   return (
     <div className="flex flex-col gap-4 p-4">

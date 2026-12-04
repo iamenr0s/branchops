@@ -67,6 +67,7 @@ Tick an item only when it works end-to-end, including in demo mode. Spec referen
 - [x] Analytics page: all metrics in §9, date range + repository filters, metric definitions shown in UI and docs
 - [x] Analytics unit tests against fixed fixtures
 - [x] Security hardening review (CSRF, input validation, data isolation, log redaction, headers/CSP)
+- [x] Admin login gating every page, API and action in demo and live mode (first-run setup, lockout, audit) — ADR-031
 - [x] Playwright e2e suite against demo mode
 - [x] Dockerfile (multi-stage, non-root), docker-compose (app + Postgres), healthcheck
 - [x] `.env.example`, migrations, seed script

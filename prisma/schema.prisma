@@ -334,3 +334,40 @@ model WebhookDelivery {
   receivedAt     DateTime  @default(now())
   processedAt    DateTime?
 }
+
+// ── Instance admin (ADR-031) ─────────────────────────────────────────────────
+// One local admin account gates the whole instance (demo and live) before any GitHub sign-in.
+
+/// The single admin. `singleton` is unique and always true, so a second row cannot be inserted.
+model AdminUser {
+  id           String   @id @default(cuid())
+  singleton    Boolean  @unique @default(true)
+  username     String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions AdminSession[]
+}
+
+/// Admin login sessions. The cookie holds a random token; only its SHA-256 is stored.
+model AdminSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  adminId   String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+/// Failed admin logins per client address ("ip:…") and per username ("user:…"); survives restarts.
+model LoginThrottle {
+  key         String    @id
+  failures    Int       @default(0)
+  windowStart DateTime  @default(now())
+  lockLevel   Int       @default(0)
+  lockedUntil DateTime?
+}
