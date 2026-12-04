@@ -30,7 +30,11 @@ test.describe("demo dashboard", () => {
 
   test("search filters instantly and shows an empty state", async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("/");
+    // The "/" hotkey only exists after hydration, so retry until it focuses the search box.
+    await expect(async () => {
+      await page.keyboard.press("/");
+      await expect(page.locator("#global-search")).toBeFocused({ timeout: 500 });
+    }).toPass();
     await page.keyboard.type("no-such-pull-request");
     await expect(page.getByText("No pull requests match these filters")).toBeVisible();
     await page.getByRole("button", { name: "Clear filters" }).first().click();
