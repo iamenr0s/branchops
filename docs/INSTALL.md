@@ -13,7 +13,14 @@ after it. Only the health check (`/api/health`) and GitHub webhooks (signature-v
 - **Lockout:** 5 failed attempts from one address within 15 minutes lock that address for 30 seconds, doubling on each
   lockout up to 15 minutes; 20 failures for the username from any address lock the username the same way. Lockouts are
   stored in the database, so they survive restarts.
-- **Sessions** last 7 days. **Log out** in the account menu ends the admin session, the demo choice and any GitHub session.
+- **Sessions** last 7 days. **Log out** (account menu, or **Settings → Admin account**) ends the admin session, the demo
+  choice and any GitHub session.
+- **Password and two-step verification:** change them in **Settings → Admin account**. Both need the current password
+  (and a current code once two-step verification is on), and log out every other session. Two-step verification uses
+  any TOTP authenticator app and gives you 10 single-use recovery codes; it needs `ENCRYPTION_KEYS`, which encrypts
+  the authenticator secret (demo-only installs can set just that one variable).
+- **Lost authenticator and recovery codes:** turn two-step verification off from the database:
+  `docker compose exec db psql -U prcc -d prcc -c 'UPDATE "AdminUser" SET "totpEnabled" = false, "totpSecretEnc" = NULL, "recoveryCodes" = ARRAY[]::text[]'`.
 - **Forgotten password:** delete the admin and set it up again:
   `docker compose exec db psql -U prcc -d prcc -c 'DELETE FROM "AdminUser"'`. This also ends every admin session.
 
@@ -42,7 +49,7 @@ All settings are environment variables; `.env.example` documents each one.
 | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | live mode | The GitHub App's OAuth client ID and secret |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY` | live mode | GitHub App identity and private key |
 | `GITHUB_WEBHOOK_SECRET` | recommended | Verifies webhook deliveries (`X-Hub-Signature-256`) |
-| `ENCRYPTION_KEYS` | live mode | Token encryption keys, `id:base64key[,old-id:old-key]` (first encrypts, all decrypt) |
+| `ENCRYPTION_KEYS` | live mode, admin two-step verification | Token and authenticator-secret encryption keys, `id:base64key[,old-id:old-key]` (first encrypts, all decrypt) |
 | `POLL_INTERVAL_SECONDS` | no | Polling fallback for missed webhooks; `0` disables (default 300) |
 | `APP_PORT` | no | Host port for `docker compose` (default 3000) |
 

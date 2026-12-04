@@ -133,7 +133,17 @@ is set. Setup, login and logout are authentication, not PR mutations: they are z
 with no `userId`, actor `admin:<name>` or `anonymous`; typed usernames are never logged) but skip the idempotency and
 eligibility steps. Consequence: demo-only deployments now need the database too (Compose already provides it).
 Accepted: anyone can lock the admin out for up to 15 minutes at a time by failing the username limit; recovery from a
-forgotten password is deleting the `AdminUser` row (docs/INSTALL.md). No in-app password change yet.
+forgotten password is deleting the `AdminUser` row (docs/INSTALL.md).
+Account management (Settings → Admin account), as in lanwarden: password change and optional TOTP two-step
+verification (RFC 6238, SHA-1, 6 digits, 30 s, one step of drift; implemented on `node:crypto`, tested against the RFC
+vectors). The TOTP secret is encrypted with `ENCRYPTION_KEYS` (so MFA needs it, also in demo-only mode) and bound to
+the admin id; 10 recovery codes of 80 random bits are stored as SHA-256. Each TOTP step and each recovery code works
+once, enforced by conditional updates (`totpLastStep < step`, `array_remove` where present) so concurrent requests
+cannot reuse a code. With MFA on, the password step opens a 5-minute `mfaPending` session that grants nothing; the code
+step replaces it with a real session, and failures stay throttled. Every change needs the current password (plus a
+code when MFA is on), is throttled and audited, and deletes every other session. Not adopted from lanwarden: a
+setting that forces MFA, and a CLI reset (docs/INSTALL.md has the SQL instead). Enrolment shows the secret and an
+`otpauth://` link, not a QR code.
 
 ## Open questions
 

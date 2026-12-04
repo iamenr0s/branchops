@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderGit2, Lock, LogIn, LogOut, Users } from "lucide-react";
+import { FolderGit2, Lock, LogIn, LogOut, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,9 @@ export function AccountMenu({ viewer, mode, canLeaveDemo }: { viewer: Viewer; mo
           </>
         ) : null}
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/settings/admin"><ShieldCheck aria-hidden />Admin account</Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void adminLogoutAction()}><Lock aria-hidden />Log out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
