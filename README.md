@@ -7,8 +7,15 @@
 <p align="center"><em>Self-hosted dashboard for GitHub pull requests across many repositories, organisations and accounts.</em></p>
 
 <p align="center">
-  <a href="https://github.com/iamenr0s/branchops/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/iamenr0s/branchops/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/iamenr0s/branchops/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/iamenr0s/branchops/ci.yml?branch=main&label=CI"></a>
+  <img alt="Last commit" src="https://img.shields.io/github/last-commit/iamenr0s/branchops">
+  <img alt="Stars" src="https://img.shields.io/github/stars/iamenr0s/branchops?style=flat">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+</p>
+
+<p align="center">
+  <a href="https://codecov.io/gh/iamenr0s/branchops"><img alt="Coverage" src="https://codecov.io/gh/iamenr0s/branchops/graph/badge.svg"></a>
+  <a href="https://www.codefactor.io/repository/github/iamenr0s/branchops"><img alt="CodeFactor" src="https://www.codefactor.io/repository/github/iamenr0s/branchops/badge"></a>
   <a href="renovate.json"><img alt="Renovate" src="https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovate"></a>
 </p>
 
