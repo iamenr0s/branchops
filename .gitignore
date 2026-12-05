@@ -3,6 +3,7 @@ node_modules/
 out/
 build/
 coverage/
+test-report.junit.xml
 playwright-report/
 test-results/
 *.tsbuildinfo
