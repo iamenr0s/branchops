@@ -35,7 +35,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm test --coverage --coverage.reporter=cobertura
+      - uses: codecov/codecov-action@v7
+        if: ${{ !cancelled() }}
+        with:
+          files: coverage/cobertura-coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
       - run: pnpm build
 
   e2e:
