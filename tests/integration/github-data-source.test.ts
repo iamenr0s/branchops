@@ -134,6 +134,22 @@ describe("listPullRequests", () => {
     expect(pulls).toHaveLength(10);
   });
 
+  it("sends no request for an account whose repositories are all excluded", async () => {
+    db.gitHubAccount.findMany.mockResolvedValue([account("a1", [{ owner: "acme", name: "web", included: false }])]);
+    const calls = serveGraphql(() => ({ data: {} }));
+    expect(await source().listPullRequests()).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  it("keeps the pages already read when a repository disappears while paging", async () => {
+    db.gitHubAccount.findMany.mockResolvedValue([account("a1", [{ owner: "acme", name: "web" }])]);
+    const calls = serveGraphql(({ query }) =>
+      query.includes("OpenPullRequestPage") ? { data: { repository: null } } : { data: { r0: repoNode("acme", "web", [gqlPullRequest({ number: 1 })], true) } },
+    );
+    expect((await source().listPullRequests()).map((p) => p.number)).toEqual([1]);
+    expect(calls).toHaveLength(2);
+  });
+
   it("keeps the repositories that loaded when others returned errors", async () => {
     db.gitHubAccount.findMany.mockResolvedValue([account("a1", [{ owner: "acme", name: "web" }, { owner: "acme", name: "secret" }])]);
     serveGraphql(() => ({
@@ -240,6 +256,19 @@ describe("updateRepositorySettings", () => {
 
     await source().updateRepositorySettings("acme/web", { importance: -3, group: "" });
     expect(db.repoSettings.upsert.mock.calls[1]![0].update).toEqual({ importance: 0, groupId: null });
+  });
+
+  it("writes only the fields given and returns the repository with its stored settings", async () => {
+    db.repository.findMany.mockResolvedValue([{ ...repoRow, settings: [{ included: false, favourite: true, group: { name: "Frontend" }, importance: 3 }] }]);
+    const updated = await source().updateRepositorySettings("acme/web", { included: false, favourite: true });
+    expect(db.repoSettings.upsert.mock.calls[0]![0].update).toEqual({ included: false, favourite: true });
+    expect(db.repoGroup.upsert).not.toHaveBeenCalled();
+    expect(updated).toMatchObject({ fullName: "acme/web", included: false, favourite: true, group: "Frontend", importance: 3 });
+  });
+
+  it("reports the repository as not found when it is no longer listed after the update", async () => {
+    db.repository.findMany.mockResolvedValue([]);
+    await expect(source().updateRepositorySettings("acme/web", { favourite: true })).rejects.toBeInstanceOf(NotFoundError);
   });
 });
 

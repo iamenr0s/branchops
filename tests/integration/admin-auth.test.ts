@@ -3,9 +3,9 @@ import { ADMIN_COOKIE } from "@/lib/auth/admin-cookie";
 import { hashRecoveryCode, totpCode } from "@/lib/auth/totp";
 import { encrypt } from "@/lib/crypto/encryption";
 import {
-  addressKey, completeMfaLogin, createFirstAdmin, endAdminSession, getAdminSession, hasPendingMfa, isHttps, loginAdmin, totpContext,
+  addressKey, completeMfaLogin, createFirstAdmin, endAdminSession, getAdminSession, hasPendingMfa, isHttps, loginAdmin, setupTokenRequired, totpContext,
 } from "@/server/services/admin-auth";
-import { db, jar, request, resetAdminDb } from "../fixtures/admin-db";
+import { db, fakePrisma, jar, request, resetAdminDb } from "../fixtures/admin-db";
 
 const env = vi.hoisted(() => {
   const keys = `test:${Buffer.alloc(32, 7).toString("base64")}`;
@@ -71,6 +71,25 @@ describe("first-run setup", () => {
     expect(db.audit.map((e) => e.result)).toEqual(["REJECTED", "REJECTED"]);
     expect(db.throttles.get("ip:unknown")?.failures).toBe(2);
     expect(await createFirstAdmin({ username: "root", password: PASSWORD, setupToken: "s3t-up" })).toEqual({ ok: true });
+  });
+
+  it("reports whether a setup token is required", () => {
+    expect(setupTokenRequired()).toBe(false);
+    env.ADMIN_SETUP_TOKEN = "s3t-up";
+    expect(setupTokenRequired()).toBe(true);
+  });
+
+  it("locks the address out after five wrong setup tokens, even for the right one", async () => {
+    env.ADMIN_SETUP_TOKEN = "s3t-up";
+    for (let i = 0; i < 5; i++) await createFirstAdmin({ username: "root", password: PASSWORD, setupToken: "nope" });
+    expect(await createFirstAdmin({ username: "root", password: PASSWORD, setupToken: "s3t-up" })).toMatchObject({ ok: false, error: expect.stringMatching(/^Too many failed attempts/) });
+    expect(db.admins).toHaveLength(0);
+  });
+
+  it("passes on database errors other than a concurrent setup", async () => {
+    vi.spyOn(fakePrisma.adminUser, "create").mockRejectedValueOnce(new Error("database is down"));
+    await expect(createFirstAdmin({ username: "root", password: PASSWORD })).rejects.toThrow("database is down");
+    expect(jar.has(ADMIN_COOKIE)).toBe(false);
   });
 });
 
@@ -164,6 +183,13 @@ describe("two-step login", () => {
     expect(await completeMfaLogin("000000")).toEqual({ ok: false, error: "That code is not valid." });
     expect(db.audit.at(-1)).toMatchObject({ action: "admin.login.mfa", result: "FAILURE" });
     expect(db.throttles.get("user:root")?.failures).toBe(1);
+  });
+
+  it("locks out after five wrong codes, even for the right one", async () => {
+    await loginAdmin("root", PASSWORD);
+    for (let i = 0; i < 5; i++) await completeMfaLogin("000000");
+    expect(await completeMfaLogin(totpCode(secret))).toMatchObject({ ok: false, error: expect.stringMatching(/^Too many failed attempts/) });
+    expect(await getAdminSession()).toBeNull();
   });
 
   it("falls back to recovery codes only when the TOTP secret cannot be decrypted", async () => {
