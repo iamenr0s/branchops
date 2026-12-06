@@ -8,8 +8,9 @@ import { previewBulkAction, runBulkAction } from "@/server/actions/bulk";
 import { demoAuditLog } from "@/server/services/audit";
 import type { PullRequestAction } from "@/types/pr-detail";
 
+const auth = vi.hoisted(() => ({ ctx: { mode: "demo" } as { mode: string } }));
 vi.mock("@/server/context", () => ({
-  getRequestContext: async () => ({ mode: "demo" }),
+  getRequestContext: async () => auth.ctx,
   UnauthenticatedError: class extends Error {},
 }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
@@ -17,6 +18,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 let store: DemoDataset;
 beforeEach(() => {
   store = resetDemoStore();
+  auth.ctx = { mode: "demo" };
 });
 
 const merge: PullRequestAction = { type: "merge", method: "SQUASH" };
@@ -103,5 +105,26 @@ describe("runBulkAction (demo)", () => {
     const id = open()[0]!.id;
     const res = await runBulkAction({ action: close, items: [{ prId: id, idempotencyKey: randomUUID() }, { prId: id, idempotencyKey: randomUUID() }] });
     expect(res).toEqual({ ok: false, error: "Duplicate pull requests" });
+  });
+});
+
+describe("bulk safeguards", () => {
+  it("refuses a second bulk run while one is in progress, and allows one once it has finished", async () => {
+    const ids = open().slice(0, 3).map((p) => p.id);
+    const mark = demoAuditLog().length;
+    const [first, second] = await Promise.all([runBulkAction({ action: close, items: items(ids) }), runBulkAction({ action: close, items: items(ids) })]);
+    expect(first.ok).toBe(true);
+    expect(second).toEqual({ ok: false, error: "Another bulk operation is still running. Wait for it to finish." });
+    expect(auditSince(mark).filter((e) => e.action === "pull_request.close")).toHaveLength(ids.length); // only the first run wrote
+
+    const preview = await previewBulkAction({ action: close, prIds: ids });
+    expect(preview.ok).toBe(true);
+  });
+
+  it("requires sign-in for preview and run", async () => {
+    auth.ctx = { mode: "anonymous" };
+    const ids = [open()[0]!.id];
+    expect(await previewBulkAction({ action: close, prIds: ids })).toEqual({ ok: false, error: "Sign in required" });
+    expect(await runBulkAction({ action: close, items: items(ids) })).toEqual({ ok: false, error: "Sign in required" });
   });
 });
