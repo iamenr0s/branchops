@@ -72,6 +72,9 @@ export function ActionBar(props: Props) {
   const can = (a: PullRequestAction) => checkAction(detail, viewer, a);
   const people = detail.assignableUsers.filter((u) => u !== pr.author.login);
   const draftAction: PullRequestAction = pr.isDraft ? { type: "markReady" } : { type: "convertToDraft" };
+  // Opening the labels picker only needs the permission check: probe with a label that exists, since unknown names are refused.
+  const labelProbe = detail.availableLabels[0]?.name;
+  const canOpenLabels = labelProbe ? can({ type: "setLabels", add: [labelProbe], remove: [] }) : ({ allowed: false, reason: "This repository has no labels" } as const);
 
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Pull request actions" aria-busy={pending || undefined}>
@@ -102,7 +105,7 @@ export function ActionBar(props: Props) {
         icon={Tags}
         options={detail.availableLabels.map((l) => ({ value: l.name, label: <LabelChip label={l} /> }))}
         selected={pr.labels.map((l) => l.name)}
-        canOpen={can({ type: "setLabels", add: [], remove: ["x"] })}
+        canOpen={canOpenLabels}
         canApply={(add, remove) => can({ type: "setLabels", add, remove })}
         onApply={(add, remove) => run({ type: "setLabels", add, remove })}
         pending={pending}
