@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-/** `owner/repo#number`, the PR id used across the app. */
-export const prIdSchema = z.string().trim().max(250).regex(/^[\w.-]+\/[\w.-]+#\d{1,9}$/, "Invalid pull request id");
+/** `owner/repo#number`, the PR id used across the app. GitHub never names an owner or repository "." or "..", which would rewrite REST paths. */
+export const prIdSchema = z.string().trim().max(250).regex(/^(?!\.{1,2}\/)[\w.-]+\/(?!\.{1,2}#)[\w.-]+#\d{1,9}$/, "Invalid pull request id");
 
 export function parsePrId(id: string): { owner: string; repo: string; number: number } {
   const [full, num] = prIdSchema.parse(id).split("#") as [string, string];
