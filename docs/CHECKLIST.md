@@ -23,7 +23,7 @@ Tick an item only when it works end-to-end, including in demo mode. Spec referen
 ## Phase 2 — GitHub auth, repository discovery, live sync
 
 - [x] Auth.js with GitHub provider; session stored in DB; demo mode available without sign-in
-- [x] GitHub App support: installation discovery, installation tokens (server-only), user-to-server tokens for user-attributed actions
+- [x] GitHub App support: installation discovery, user-to-server tokens (server-only) for every read and user-attributed action
 - [x] Token encryption at rest (AES-256-GCM) with key rotation notes
 - [x] Multiple GitHub accounts per user; organisation switching
 - [x] Automatic repository discovery; include/exclude; favourites; repository groups (§7)

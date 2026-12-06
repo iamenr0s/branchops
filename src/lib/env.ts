@@ -36,9 +36,3 @@ export function isGitHubConfigured(env: Env = getEnv()): boolean {
 export function isDemoOnly(env: Env = getEnv()): boolean {
   return env.DEMO_MODE === "true" || !isGitHubConfigured(env);
 }
-
-/** PEM keys are often stored with literal "\n" in env files. */
-export function appPrivateKey(env: Env = getEnv()): string {
-  if (!env.GITHUB_APP_PRIVATE_KEY) throw new Error("GITHUB_APP_PRIVATE_KEY is not set");
-  return env.GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, "\n");
-}

@@ -11,7 +11,7 @@ Short decision records. Add an entry whenever a decision is made or changed.
 Server actions in `src/server/actions` run: validate (zod) → authorise and isolate data → idempotency check → revalidate eligibility against current state → execute → audit log → typed result. Bulk operations reuse the same pipeline per PR.
 
 ### ADR-003: GitHub App for org access, user tokens for attribution
-Installation tokens are used for reads and discovery across organisations. User-to-server tokens are used for actions that must be attributed to the user (reviews, comments, merges). All tokens are server-only and encrypted at rest.
+The GitHub App defines the permissions and the organisations BranchOps can reach; its user-to-server tokens are used for every live read, discovery and action, so each is attributed to the user (ADR-011). Installation tokens are not used: nothing runs as the app without a user. All tokens are server-only and encrypted at rest.
 
 ### ADR-004: Webhooks first, polling fallback
 Webhooks update the cache and notifications; a configurable polling job covers installations without webhook delivery.
@@ -45,7 +45,7 @@ Density, column visibility, grouping, page size and sidebar state are stored in 
 ## Phase 2 decisions
 
 ### ADR-011: Live reads use each user's own user-to-server token (refines ADR-003)
-Sign-in uses the GitHub App's OAuth credentials (Auth.js GitHub provider, database sessions). The resulting user access token (`ghu_`, 8 h, refreshable for 6 months) is the credential for every live read and for discovery, so GitHub itself enforces the intersection of the user's and the app's access — no app-level token can leak another user's repositories into a dashboard. Installation tokens (`src/lib/github/app.ts`) are reserved for background work not attributed to a user. Auth.js would store raw tokens on `Account`; the adapter is wrapped so they are dropped there and kept only encrypted on `GitHubAccount`. Refresh tokens are single-use, so refreshes are serialised per account and the new pair is written in one update.
+Sign-in uses the GitHub App's OAuth credentials (Auth.js GitHub provider, database sessions). The resulting user access token (`ghu_`, 8 h, refreshable for 6 months) is the credential for every live read and for discovery, so GitHub itself enforces the intersection of the user's and the app's access — no app-level token can leak another user's repositories into a dashboard. No installation tokens are minted: background polling runs per user with that user's token, and webhooks call no GitHub API (they only invalidate cached data). Auth.js would store raw tokens on `Account`; the adapter is wrapped so they are dropped there and kept only encrypted on `GitHubAccount`. Refresh tokens are single-use, so refreshes are serialised per account and the new pair is written in one update.
 
 ### ADR-012: Multiple GitHub accounts per user
 Signing in again while signed in (`prompt=select_account`) links another GitHub identity to the same user; each `GitHubAccount` keeps its own tokens, installations and discovered repositories (`GitHubAccountRepository`). A repository visible to several accounts is queried once, with the earliest-connected account. Organisation switching is a filter (`?org=`) exposed in the sidebar and on the Accounts page, so it composes with every view.
