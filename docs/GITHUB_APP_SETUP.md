@@ -59,11 +59,9 @@ On the app's settings page:
 
 | Value | Variable |
 |---|---|
-| App ID | `GITHUB_APP_ID` |
 | Public link slug (`github.com/apps/<slug>`) | `GITHUB_APP_SLUG` |
 | Client ID | `AUTH_GITHUB_ID` |
 | Client secret (Generate a new client secret) | `AUTH_GITHUB_SECRET` |
-| Private key (Generate a private key, `.pem`) | `GITHUB_APP_PRIVATE_KEY` (literal `\n` line breaks are accepted) |
 | Webhook secret | `GITHUB_WEBHOOK_SECRET` |
 
 Also set `AUTH_SECRET` (`openssl rand -base64 32`), `ENCRYPTION_KEYS` (see below) and `DEMO_MODE=false`.
