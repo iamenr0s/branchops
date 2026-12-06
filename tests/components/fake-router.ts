@@ -20,10 +20,11 @@ export const router = {
   },
   replace: vi.fn((url: string) => router.setQuery(url.split("?")[1] ?? "")),
   push: vi.fn((url: string) => router.setQuery(url.split("?")[1] ?? "")),
+  refresh: vi.fn(),
 };
 
 export const navigationMock = {
   useSearchParams: () => useSyncExternalStore(subscribe, () => search),
   usePathname: () => "/",
-  useRouter: () => ({ replace: router.replace, push: router.push }),
+  useRouter: () => ({ replace: router.replace, push: router.push, refresh: router.refresh }),
 };
