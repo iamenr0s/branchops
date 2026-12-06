@@ -22,7 +22,8 @@ export type Env = z.infer<typeof schema>;
 
 let cached: Env | null = null;
 export function getEnv(): Env {
-  cached ??= schema.parse(process.env);
+  // `KEY=` lines (as shipped in .env.example) arrive as "": treat them as unset so defaults and optional checks apply.
+  cached ??= schema.parse(Object.fromEntries(Object.entries(process.env).filter(([, v]) => v?.trim())));
   return cached;
 }
 
