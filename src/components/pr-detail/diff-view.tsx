@@ -90,6 +90,7 @@ export function DiffView({ patch, path, limit }: { patch: string; path: string; 
   );
 }
 
+/** Lines DiffView renders: "\ No newline at end of file" markers are skipped (see parsePatch). */
 export function patchLineCount(patch: string): number {
-  return patch.split("\n").length;
+  return patch.split("\n").filter((l) => !l.startsWith("\\")).length;
 }
