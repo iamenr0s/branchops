@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { NotFoundError } from "@/lib/data-source/types";
 import { GitHubError } from "@/lib/github/errors";
 import { GitHubDataSource } from "@/lib/github/data-source";
+import { recordRateLimit } from "@/lib/github/rate-limit";
 import { MAX_FILES } from "@/lib/github/pr-detail";
 import type { GqlPullRequest } from "@/lib/github/queries";
 import { MAX_IMPORTANCE } from "@/lib/validation/settings";
@@ -257,5 +258,37 @@ describe("viewer, organisations and connections", () => {
     expect(await source().discoverRepositories()).toBe(12);
     expect(mocks.discoverAccount.mock.calls.map(([a]) => a.id)).toEqual(["a1", "a2"]);
     expect(mocks.invalidate).toHaveBeenCalledWith("u1");
+  });
+
+  it("lists only organisations installed for the user's own accounts", async () => {
+    db.installation.findMany.mockResolvedValue([
+      { accountLogin: "acme", accountType: "Organization" },
+      { accountLogin: "alice", accountType: "User" },
+    ]);
+    expect(await source().listOrganisations()).toEqual([
+      { login: "acme", name: "acme", avatarUrl: null, kind: "Organization" },
+      { login: "alice", name: "alice", avatarUrl: null, kind: "User" },
+    ]);
+    expect(db.installation.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { accounts: { some: { githubAccount: { userId: "u1" } } } } }));
+  });
+
+  it("lists the user's connected accounts with their installations, last discovery and last seen rate limit", async () => {
+    recordRateLimit("account:a1", { "x-ratelimit-limit": "5000", "x-ratelimit-remaining": "4321", "x-ratelimit-reset": "1800000000" } as never);
+    db.gitHubAccount.findMany.mockResolvedValue([
+      {
+        id: "a1", login: "alice", avatarUrl: "https://a/x", discoveredAt: new Date("2026-12-01T10:00:00Z"),
+        installations: [{ installation: { accountLogin: "acme", accountType: "Organization", _count: { repositories: 7 } } }],
+      },
+      { id: "a2", login: "alice-work", avatarUrl: null, discoveredAt: null, installations: [] },
+    ]);
+    expect(await source().listConnections()).toEqual([
+      {
+        login: "alice", avatarUrl: "https://a/x", lastDiscoveredAt: "2026-12-01T10:00:00.000Z",
+        rateLimit: { remaining: 4321, limit: 5000, resetAt: new Date(1_800_000_000_000).toISOString() },
+        installations: [{ login: "acme", kind: "Organization", repositoryCount: 7 }],
+      },
+      { login: "alice-work", avatarUrl: null, lastDiscoveredAt: null, rateLimit: null, installations: [] },
+    ]);
+    expect(db.gitHubAccount.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "u1" } }));
   });
 });

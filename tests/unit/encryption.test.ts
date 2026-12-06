@@ -38,6 +38,12 @@ describe("token encryption", () => {
 
   it("validates key configuration", () => {
     expect(() => parseKeyRing(undefined)).toThrow();
+    expect(() => parseKeyRing(" , ")).toThrow("ENCRYPTION_KEYS is empty");
+    expect(() => parseKeyRing(k())).toThrow("invalid key id"); // a bare key without "<id>:"
+    expect(() => parseKeyRing(`:${k()}`)).toThrow("invalid key id");
+    expect(() => parseKeyRing(`bad id!:${k()}`)).toThrow("invalid key id");
+    expect(() => parseKeyRing(`${"a".repeat(33)}:${k()}`)).toThrow("invalid key id");
+    expect(parseKeyRing(` key_2-b:${k()} `).primaryId).toBe("key_2-b");
     expect(() => parseKeyRing("a:c2hvcnQ=")).toThrow(/32 bytes/);
     expect(() => parseKeyRing(`a:${k()},a:${k()}`)).toThrow(/duplicate/);
     expect(() => decrypt(encrypt("x", "c", ring), "c", parseKeyRing(`other:${k()}`))).toThrow(/unknown key/);
