@@ -13,6 +13,6 @@ export default defineConfig({
     ],
     // Report every source file, not only those the tests import, so untested files count as 0%.
     // src/components/ui is generated shadcn code (CLAUDE.md), not ours to test.
-    coverage: { include: ["src/**/*.{ts,tsx}"], exclude: ["src/components/ui/**"] },
+    coverage: { include: ["src/**/*.{ts,tsx}"], exclude: ["src/components/ui/**", "src/generated/**"] },
   },
 });
