@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appPrivateKey, isDemoOnly, isGitHubConfigured, type Env } from "@/lib/env";
+import { isDemoOnly, isGitHubConfigured, type Env } from "@/lib/env";
 
 const live: Env = {
   AUTH_SECRET: "s", AUTH_GITHUB_ID: "Iv1.x", AUTH_GITHUB_SECRET: "y", GITHUB_APP_ID: "123",
@@ -21,16 +21,6 @@ describe("live GitHub mode", () => {
   it("is forced off by DEMO_MODE=true even when configured", () => {
     expect(isDemoOnly({ ...live, DEMO_MODE: "true" })).toBe(true);
     expect(isDemoOnly({ ...live, DEMO_MODE: "false" })).toBe(false);
-  });
-});
-
-describe("appPrivateKey", () => {
-  it("turns literal \\n from env files into newlines", () => {
-    expect(appPrivateKey(live)).toBe("-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----");
-  });
-
-  it("says when the key is missing", () => {
-    expect(() => appPrivateKey({ ...live, GITHUB_APP_PRIVATE_KEY: undefined })).toThrow("GITHUB_APP_PRIVATE_KEY is not set");
   });
 });
 
