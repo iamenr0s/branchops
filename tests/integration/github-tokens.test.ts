@@ -111,6 +111,21 @@ describe("getUserAccessToken", () => {
     expect(await getUserAccessToken(state.row)).toBe("ghu_new");
   });
 
+  it("refuses a reply that is not JSON", async () => {
+    state.row = account();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>bad gateway</html>", { status: 200 })));
+    await expect(getUserAccessToken(state.row)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(state.upserts).toEqual([]);
+  });
+
+  // GitHub Apps with token expiry turned off return only an access token.
+  it("stores a token without expiry or refresh token as non-expiring", async () => {
+    state.row = account();
+    github({ access_token: "ghu_forever" });
+    expect(await getUserAccessToken(state.row)).toBe("ghu_forever");
+    expect(state.row).toMatchObject({ refreshTokenEnc: null, tokenExpiresAt: null, refreshTokenExpiresAt: null });
+  });
+
   it("refuses a failed HTTP response from GitHub", async () => {
     state.row = account();
     github({ access_token: "ghu_ignored" }, 500);

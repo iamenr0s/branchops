@@ -163,6 +163,26 @@ describe("account settings actions", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
     expect(await startMfaAction(PASSWORD)).toMatchObject({ ok: true });
   });
+
+  it("revalidates the settings page after enrolling, regenerating codes and turning two-step off", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-01T10:00:00Z"), toFake: ["Date"] });
+    try {
+      const start = await startMfaAction(PASSWORD);
+      if (!start.ok) throw new Error(start.error);
+      // Each code is accepted once, so every step moves to the next 30-second window.
+      const nextCode = () => {
+        vi.setSystemTime(Date.now() + 30_000);
+        return totpCode(start.secret);
+      };
+      expect(await confirmMfaAction(nextCode())).toMatchObject({ ok: true });
+      expect(await regenerateCodesAction(PASSWORD, nextCode())).toMatchObject({ ok: true, recoveryCodes: expect.any(Array) });
+      expect(await disableMfaAction(PASSWORD, nextCode())).toEqual({ ok: true });
+      expect(mocks.revalidatePath.mock.calls).toEqual([["/settings/admin"], ["/settings/admin"], ["/settings/admin"]]);
+      expect(db.admins[0]).toMatchObject({ totpEnabled: false });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("logout", () => {
