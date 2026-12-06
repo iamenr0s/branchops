@@ -148,3 +148,11 @@ setting that forces MFA, and a CLI reset (docs/INSTALL.md has the SQL instead). 
 ## Open questions
 
 - Compose was verified on the dev machine with podman-compose 1.6 (db healthy → migrate applied + seeded → app healthy). podman-compose ignores `service_completed_successfully` ([docs/INSTALL.md](INSTALL.md) documents running `migrate` first) and Podman's OCI images drop Dockerfile `HEALTHCHECK`, so the compose file declares the healthcheck too. Docker Compose ordering is not yet exercised end-to-end; CI only runs `docker compose config`.
+
+### ADR-032: Component tests in jsdom, live-mode services against an in-memory Prisma
+Vitest runs two projects: `node` (`tests/unit`, `tests/integration`) and `dom` (`tests/components/**/*.test.tsx`,
+jsdom plus Testing Library, with stubs in `tests/components/setup.ts` for the browser APIs Radix needs). Live-mode
+(GitHub) service code is tested against `tests/fixtures/memory-prisma.ts`, a small in-memory Prisma stand-in that
+enforces unique constraints and refuses query shapes it does not model (relations via `include`), instead of a real
+Postgres, so `pnpm test` stays database-free. Raw SQL and real constraint behaviour are covered by the e2e suite.
+Coverage counts every file under `src/` except the generated `src/components/ui`.
