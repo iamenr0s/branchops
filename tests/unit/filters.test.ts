@@ -48,6 +48,29 @@ describe("filters", () => {
     expect(result.every((p) => p.requestedReviewers.includes(data.viewer.login) || p.reviewers.includes(data.viewer.login))).toBe(true);
   });
 
+  it("filters by any of the chosen labels", () => {
+    const labelled = prs.filter((p) => p.state === "OPEN" && p.labels.length > 0);
+    const [a, b] = [labelled[0]!.labels[0]!.name, labelled.find((p) => !p.labels.some((l) => l.name === labelled[0]!.labels[0]!.name))!.labels[0]!.name];
+    const out = applyFilters(prs, f({ labels: [a, b] }), ctx);
+    expect(out.length).toBeGreaterThan(0);
+    expect(out.every((p) => p.labels.some((l) => l.name === a || l.name === b))).toBe(true);
+    expect(out.length).toBeGreaterThan(applyFilters(prs, f({ labels: [a] }), ctx).length);
+  });
+
+  it("matches the branch filter against the source or the target branch, ignoring case", () => {
+    const pr = prs.find((p) => p.state === "OPEN" && p.baseRef !== p.headRef)!;
+    expect(applyFilters(prs, f({ branch: pr.baseRef.toUpperCase() }), ctx)).toContainEqual(pr);
+    expect(applyFilters(prs, f({ branch: pr.headRef }), ctx)).toContainEqual(pr);
+    expect(applyFilters(prs, f({ branch: "zzz-no-such-branch" }), ctx)).toEqual([]);
+  });
+
+  it("keeps PRs within the maximum age", () => {
+    const out = applyFilters(prs, f({ ageMax: 3 }), ctx);
+    expect(out.length).toBeGreaterThan(0);
+    expect(out.every((p) => (now.getTime() - Date.parse(p.createdAt)) / 86_400_000 < 4)).toBe(true);
+    expect(out.length).toBeLessThan(applyFilters(prs, DEFAULT_FILTERS, ctx).length);
+  });
+
   it("summary card counts equal the filtered table size", () => {
     const counts = countViews(prs, SUMMARY_CARD_IDS, ctx);
     for (const id of SUMMARY_CARD_IDS) {
