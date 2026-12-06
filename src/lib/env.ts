@@ -10,9 +10,7 @@ const schema = z.object({
   AUTH_SECRET: optional,
   AUTH_GITHUB_ID: optional,
   AUTH_GITHUB_SECRET: optional,
-  GITHUB_APP_ID: optional,
   GITHUB_APP_SLUG: optional,
-  GITHUB_APP_PRIVATE_KEY: optional,
   GITHUB_WEBHOOK_SECRET: optional,
   ENCRYPTION_KEYS: optional,
   POLL_INTERVAL_SECONDS: z.coerce.number().int().min(0).max(86_400).default(300),
@@ -29,7 +27,7 @@ export function getEnv(): Env {
 
 /** Everything needed for live GitHub mode. Without it the app runs in demo mode only. */
 export function isGitHubConfigured(env: Env = getEnv()): boolean {
-  return Boolean(env.AUTH_SECRET && env.AUTH_GITHUB_ID && env.AUTH_GITHUB_SECRET && env.GITHUB_APP_ID && env.GITHUB_APP_PRIVATE_KEY && env.ENCRYPTION_KEYS);
+  return Boolean(env.AUTH_SECRET && env.AUTH_GITHUB_ID && env.AUTH_GITHUB_SECRET && env.ENCRYPTION_KEYS);
 }
 
 /** Demo for everyone: forced by DEMO_MODE=true, or because GitHub is not configured. */

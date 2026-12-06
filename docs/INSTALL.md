@@ -48,7 +48,7 @@ All settings are environment variables; `.env.example` documents each one.
 | `AUTH_SECRET` | live mode | Auth.js session and CSRF secret (`openssl rand -base64 32`) |
 | `AUTH_URL` | recommended in production | Public URL of the deployment (e.g. `https://prs.example.com`); Auth.js builds callback URLs from it instead of the request's `Host` header |
 | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | live mode | The GitHub App's OAuth client ID and secret |
-| `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY` | live mode | GitHub App identity and private key |
+| `GITHUB_APP_SLUG` | recommended | The GitHub App's public slug, for the "Install" link on the accounts page |
 | `GITHUB_WEBHOOK_SECRET` | recommended | Verifies webhook deliveries (`X-Hub-Signature-256`) |
 | `ENCRYPTION_KEYS` | live mode, admin two-step verification | Token and authenticator-secret encryption keys, `id:base64key[,old-id:old-key]` (first encrypts, all decrypt) |
 | `POLL_INTERVAL_SECONDS` | no | Polling fallback for missed webhooks; `0` disables (default 300) |
