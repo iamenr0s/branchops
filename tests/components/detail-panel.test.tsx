@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DetailPanel } from "@/components/pr-detail/detail-panel";
 import { PREF_KEYS } from "@/lib/preferences";
@@ -155,6 +155,22 @@ describe("DetailPanel", () => {
     expect(handle).toHaveAttribute("aria-valuenow", "420"); // never below the minimum
     await user.keyboard("{Home}");
     expect(handle).toHaveAttribute("aria-valuenow", handle.getAttribute("aria-valuemax"));
+  });
+
+  it("resizes by dragging the handle, and stops when released", async () => {
+    await openPanel();
+    const handle = screen.getByRole("separator", { name: "Resize details panel" });
+    fireEvent.pointerDown(handle, { clientX: 1000, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 950 }); // dragging left widens the panel
+    expect(handle).toHaveAttribute("aria-valuenow", "770");
+    fireEvent.pointerMove(handle, { clientX: 0 });
+    expect(handle).toHaveAttribute("aria-valuenow", "784"); // window width (1024) minus the sidebar (240)
+    fireEvent.pointerMove(handle, { clientX: 1500 });
+    expect(handle).toHaveAttribute("aria-valuenow", "420"); // never below the minimum
+    fireEvent.pointerUp(handle);
+    fireEvent.pointerMove(handle, { clientX: 0 });
+    expect(handle).toHaveAttribute("aria-valuenow", "420");
+    expect(window.localStorage.getItem(PREF_KEYS.detailWidth)).toBe("420");
   });
 });
 
