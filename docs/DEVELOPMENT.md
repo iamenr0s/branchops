@@ -31,7 +31,8 @@ Demo mode does not need the database; live GitHub mode does (sessions, accounts,
 ## Testing
 
 - `pnpm test` runs Vitest unit and integration tests (pure logic, server actions and the GitHub client against mocked
-  GitHub responses).
+  GitHub responses, live-mode services against an in-memory Prisma) in Node, and React component tests
+  (`tests/components`) in jsdom. Run one side with `pnpm test --project node` or `--project dom` (ADR-032).
 - `pnpm test:e2e` runs Playwright against demo mode. Locally it starts `pnpm dev`; with `CI=true` it runs
   `pnpm start` against a production build. It needs a migrated database: a setup step creates the admin `e2e-admin`
   on a fresh one, or logs in with `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PASSWORD` when the database already has an admin.
