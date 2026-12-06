@@ -1,34 +1,17 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DetailPanel } from "@/components/pr-detail/detail-panel";
+import { PREF_KEYS } from "@/lib/preferences";
 import type { PullsPayload } from "@/types/pr";
 import type { PullRequestDetail } from "@/types/pr-detail";
 import { AUTHOR, detailFixture, VIEWER } from "../fixtures/detail";
+import { router as nav } from "./fake-router";
 import { renderWithClient } from "./render";
 
-const nav = vi.hoisted(() => {
-  let search = new URLSearchParams();
-  const listeners = new Set<() => void>();
-  return {
-    get: () => search,
-    set(query: string) {
-      search = new URLSearchParams(query);
-      listeners.forEach((l) => l());
-    },
-    subscribe(l: () => void) {
-      listeners.add(l);
-      return () => void listeners.delete(l);
-    },
-    replace: vi.fn(),
-  };
-});
 const mocks = vi.hoisted(() => ({ runAction: vi.fn(), toast: { info: vi.fn(), loading: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 
-// The URL is the panel's state (?pr=): a tiny store stands in for Next's router so open/close really re-render.
-vi.mock("next/navigation", async () => {
-  const { useSyncExternalStore } = await import("react");
-  return { useSearchParams: () => useSyncExternalStore(nav.subscribe, nav.get), usePathname: () => "/", useRouter: () => ({ replace: nav.replace }) };
-});
+// The URL is the panel's state (?pr=).
+vi.mock("next/navigation", async () => (await import("./fake-router")).navigationMock);
 // The Files tab is code-split with next/dynamic (diff highlighting); a stub keeps this test about the panel.
 vi.mock("next/dynamic", () => ({ default: () => () => <p>Files tab content</p> }));
 vi.mock("sonner", () => ({ toast: mocks.toast }));
@@ -73,8 +56,7 @@ const fetchMock = vi.fn(async (url: string) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  nav.set("");
-  nav.replace.mockImplementation((url: string) => nav.set(url.split("?")[1] ?? ""));
+  nav.setQuery("");
   detail = richDetail();
   detailStatus = 200;
   vi.stubGlobal("fetch", fetchMock);
@@ -84,7 +66,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const openQuery = `pr=${encodeURIComponent(PR_ID)}`;
 async function openPanel(query = openQuery) {
-  nav.set(query);
+  nav.setQuery(query);
   const view = renderWithClient(<DetailPanel />);
   await screen.findByRole("heading", { name: detail.pr.title });
   return view;
@@ -97,7 +79,7 @@ describe("DetailPanel", () => {
   });
 
   it("shows a loading state, then the PR header with its status and a safe link to GitHub", async () => {
-    nav.set(openQuery);
+    nav.setQuery(openQuery);
     renderWithClient(<DetailPanel />);
     expect(screen.getByLabelText("Loading pull request")).toHaveAttribute("aria-busy", "true");
     const panel = await screen.findByRole("complementary", { name: detail.pr.title });
@@ -113,7 +95,7 @@ describe("DetailPanel", () => {
 
   it("shows a load error with the server's message, and retries", async () => {
     detailStatus = 502;
-    nav.set(openQuery);
+    nav.setQuery(openQuery);
     const { user } = renderWithClient(<DetailPanel />);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Pull request could not be loaded");
@@ -129,7 +111,7 @@ describe("DetailPanel", () => {
     expect(nav.replace).toHaveBeenLastCalledWith("/?view=mine", { scroll: false });
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
 
-    act(() => nav.set(openQuery));
+    act(() => nav.setQuery(openQuery));
     await screen.findByRole("heading", { name: detail.pr.title });
     await user.keyboard("{Escape}");
     expect(nav.replace).toHaveBeenLastCalledWith("/", { scroll: false });
@@ -147,7 +129,7 @@ describe("DetailPanel", () => {
   it("takes focus when opened and gives it back to the opener when closed", async () => {
     const { user } = renderWithClient(
       <>
-        <button type="button" onClick={() => nav.set(openQuery)}>Open PR</button>
+        <button type="button" onClick={() => nav.setQuery(openQuery)}>Open PR</button>
         <DetailPanel />
       </>,
     );
@@ -166,7 +148,7 @@ describe("DetailPanel", () => {
     handle.focus();
     await user.keyboard("{ArrowLeft}");
     expect(handle).toHaveAttribute("aria-valuenow", "752");
-    expect(window.localStorage.getItem("prcc.detail.width")).toBe("752");
+    expect(window.localStorage.getItem(PREF_KEYS.detailWidth)).toBe("752");
     await user.keyboard("{End}");
     expect(handle).toHaveAttribute("aria-valuenow", "420");
     await user.keyboard("{ArrowRight}");
