@@ -4,6 +4,7 @@ import {
   adminLoginAction, adminLogoutAction, cancelMfaLoginAction, changePasswordAction, confirmMfaAction, disableMfaAction,
   mfaLoginAction, regenerateCodesAction, setupAdminAction, startMfaAction,
 } from "@/server/actions/admin";
+import { totpCode } from "@/lib/auth/totp";
 import { db, jar, resetAdminDb } from "../fixtures/admin-db";
 
 const env = vi.hoisted(() => {
@@ -101,6 +102,37 @@ describe("setup and login forms", () => {
     expect(await mfaLoginAction(null, form({ code: " " }))).toEqual({ error: "Enter the code.", username: "" });
     expect(await mfaLoginAction(null, form({ code: "123456" }))).toEqual({ error: "That code is not valid.", username: "" });
     expect(await redirectOf(() => cancelMfaLoginAction())).toBe("/sign-in");
+    expect(jar.has(ADMIN_COOKIE)).toBe(false);
+  });
+
+  it("finishes a two-step login with the authenticator code", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-01T10:00:00Z"), toFake: ["Date"] });
+    try {
+      await setUp();
+      const start = await startMfaAction(PASSWORD);
+      if (!start.ok) throw new Error(start.error);
+      expect(await confirmMfaAction(totpCode(start.secret))).toMatchObject({ ok: true });
+      vi.setSystemTime(Date.now() + 30_000); // a code is accepted once: the login needs the next one
+
+      for (const [demoOnly, to] of [[true, "/"], [false, "/sign-in"]] as const) {
+        mocks.demoOnly = demoOnly;
+        jar.clear();
+        expect(await redirectOf(() => adminLoginAction(null, form({ username: "root", password: PASSWORD })))).toBe("/sign-in");
+        expect(await redirectOf(() => mfaLoginAction(null, form({ code: totpCode(start.secret) })))).toBe(to);
+        expect(jar.has(ADMIN_COOKIE)).toBe(true);
+        expect(db.sessions.at(-1)).toMatchObject({ mfaPending: false });
+        vi.setSystemTime(Date.now() + 30_000);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("refuses a login before any admin exists, with the usual message", async () => {
+    expect(await adminLoginAction(null, form({ username: "root", password: PASSWORD }))).toEqual({
+      error: "Incorrect username or password.",
+      username: "root",
+    });
     expect(jar.has(ADMIN_COOKIE)).toBe(false);
   });
 });

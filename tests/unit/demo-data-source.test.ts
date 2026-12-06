@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { NotFoundError } from "@/lib/data-source/types";
 import { DemoDataSource } from "@/lib/demo/data-source";
-import { resetDemoStore } from "@/lib/demo/store";
+import { getDemoStore, resetDemoStore } from "@/lib/demo/store";
 import { repoSettingsInputSchema } from "@/lib/validation/settings";
 
 const ds = new DemoDataSource();
@@ -40,6 +40,22 @@ describe("DemoDataSource repository settings", () => {
     expect(conns).toHaveLength(1);
     expect(conns[0]!.installations.map((i) => i.login).sort()).toEqual(orgs.map((o) => o.login).sort());
     expect(conns[0]!.installations.reduce((n, i) => n + i.repositoryCount, 0)).toBe((await ds.listRepositories()).length);
+  });
+});
+
+describe("DemoDataSource reads", () => {
+  it("rediscovery reports every demo repository", async () => {
+    expect(await ds.discoverRepositories()).toBe((await ds.listRepositories()).length);
+  });
+
+  it("lists a PR's changed files and says when the list is cut short", async () => {
+    const pr = getDemoStore().pullRequests[0]!;
+    const { files, truncated } = await ds.listPullRequestFiles(pr.id);
+    expect(files).toHaveLength(pr.changedFiles);
+    expect(truncated).toBe(false);
+    pr.changedFiles = files.length + 1; // GitHub reports more files than the list holds
+    expect((await ds.listPullRequestFiles(pr.id)).truncated).toBe(true);
+    await expect(ds.listPullRequestFiles("nobody/nothing#1")).rejects.toBeInstanceOf(NotFoundError);
   });
 });
 

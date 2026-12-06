@@ -26,6 +26,12 @@ describe("merge state simulation", () => {
     expect(simulateMergeStateStatus({ ...clean, ciStatus: "FAILURE" }, { ...rules, requiredChecks: [] })).toBe("UNSTABLE");
   });
 
+  it("blocks while GitHub is still computing mergeability", () => {
+    const pr = { ...clean, mergeable: "UNKNOWN" } as const;
+    expect(computeBlockers(pr, rules)).toEqual([{ code: "MERGEABILITY_UNKNOWN", message: "GitHub is still computing mergeability" }]);
+    expect(simulateMergeStateStatus(pr, rules)).toBe("UNKNOWN");
+  });
+
   it("never reports blockers other than NOT_OPEN for closed PRs", () => {
     expect(computeBlockers({ ...clean, state: "MERGED", isDraft: true }, rules).map((b) => b.code)).toEqual(["NOT_OPEN"]);
   });

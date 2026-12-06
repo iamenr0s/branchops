@@ -4,7 +4,7 @@ import { getDemoDetail } from "@/lib/demo/details";
 import type { DemoDataset } from "@/lib/demo/generator";
 import { resetDemoStore } from "@/lib/demo/store";
 import { runPullRequestAction } from "@/server/actions/pull-requests";
-import { demoAuditLog } from "@/server/services/audit";
+import { demoAuditLog, listAudit } from "@/server/services/audit";
 import type { PullRequest } from "@/types/pr";
 
 vi.mock("@/server/context", () => ({
@@ -92,6 +92,19 @@ describe("runPullRequestAction (demo)", () => {
     }
     expect(entries[0]).toMatchObject({ errorCode: "NOT_ELIGIBLE" });
     expect(entries[2]!.metadata).toEqual({ event: "REQUEST_CHANGES", hasBody: true });
+  });
+
+  it("lists demo audit entries on the audit log page, newest first and all labelled simulated", async () => {
+    const pr = reviewable();
+    await runPullRequestAction({ prId: pr.id, action: { type: "comment", body: "hi" }, idempotencyKey: randomUUID() });
+    await runPullRequestAction({ prId: pr.id, action: { type: "reopen" }, idempotencyKey: randomUUID() });
+    const list = await listAudit({ mode: "demo" });
+    expect(list.slice(0, 2)).toEqual([
+      expect.objectContaining({ id: "demo-0", action: "pull_request.reopen", result: "REJECTED", errorCode: "NOT_ELIGIBLE", simulated: true }),
+      expect.objectContaining({ id: "demo-1", action: "pull_request.comment", result: "SUCCESS", errorCode: null, simulated: true }),
+    ]);
+    expect(list.every((e) => e.simulated)).toBe(true);
+    expect(await listAudit({ mode: "demo" }, 1)).toHaveLength(1);
   });
 });
 
