@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AdminLoginForm } from "@/components/auth/admin-login-form";
 import { AdminSetupForm } from "@/components/auth/admin-setup-form";
 import { MfaLoginForm } from "@/components/auth/mfa-login-form";
@@ -102,6 +102,14 @@ describe("NotificationCentre", () => {
     status = 500;
     renderWithClient(<NotificationCentre />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Database unavailable");
+  });
+
+  it("names the status when the error response is not JSON", async () => {
+    const original = fetchMock.getMockImplementation()!;
+    onTestFinished(() => void fetchMock.mockImplementation(original));
+    fetchMock.mockImplementation(async (url: string) => (url === "/api/notifications" ? new Response("<html>Bad gateway</html>", { status: 502 }) : original(url)));
+    renderWithClient(<NotificationCentre />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Request failed (502)");
   });
 
   it("loads the list again from the error state's Try again", async () => {

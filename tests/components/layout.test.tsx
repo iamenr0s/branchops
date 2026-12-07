@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { AppShell } from "@/components/layout/app-shell";
 import { generateDemoData } from "@/lib/demo/generator";
@@ -127,6 +127,20 @@ describe("AppShell", () => {
     expect(window.localStorage.getItem(PREF_KEYS.density)).toBeNull();
     expect(window.localStorage.getItem(PREF_KEYS.sidebarCollapsed)).toBeNull();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("still refetches and confirms when the cache-bypass call cannot reach the server", async () => {
+    const original = fetchMock.getMockImplementation()!;
+    onTestFinished(() => void fetchMock.mockImplementation(original));
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === "/api/sync") throw new TypeError("Failed to fetch");
+      return original(url, init);
+    });
+    const { user } = await renderShell();
+    const before = fetchMock.mock.calls.filter(([u]) => u === "/api/pulls").length;
+    await user.keyboard("r");
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("Pull requests refreshed"));
+    expect(fetchMock.mock.calls.filter(([u]) => u === "/api/pulls").length).toBeGreaterThan(before);
   });
 
   it("refreshes with R: bypasses the server cache, refetches and confirms", async () => {
