@@ -1,6 +1,7 @@
 import { act, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ActionBar } from "@/components/pr-detail/action-bar";
+import { ConversationTab } from "@/components/pr-detail/conversation-tab";
 import { useRunAction } from "@/hooks/use-pr-detail";
 import type { PullRequestAction, PullRequestDetail } from "@/types/pr-detail";
 import { AUTHOR, detailFixture, VIEWER } from "../fixtures/detail";
@@ -188,6 +189,56 @@ describe("ReviewDialog", () => {
   it("cannot be opened on a closed PR", () => {
     bar(detailFixture({ pr: { state: "CLOSED" } }));
     expect(button("Review")).toHaveAccessibleDescription("Only open pull requests can be reviewed");
+  });
+});
+
+describe("failed actions", () => {
+  // useRunAction reports the error in a toast; the controls must swallow the rejection and stay usable.
+  const failing = () => vi.fn<(a: PullRequestAction) => Promise<unknown>>().mockRejectedValue(new Error("GitHub said no"));
+  const failingBar = (detail: PullRequestDetail) => {
+    const run = failing();
+    const view = renderWithClient(<ActionBar detail={detail} viewer={VIEWER} run={run} pending={false} simulated={false} />);
+    return { ...view, run };
+  };
+
+  it("swallows the rejection from every button and confirmation, leaving the bar usable", async () => {
+    const open = failingBar(detailFixture({ pr: { isBehind: true } }));
+    await open.user.click(button(/^Squash and merge$|^Merge$/));
+    await open.user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Merge" }));
+    await open.user.click(button("Convert to draft"));
+    await open.user.click(button("Update branch"));
+    await open.user.click(button("Close"));
+    await open.user.click(screen.getByRole("button", { name: "Close pull request" }));
+    expect(open.run.mock.calls.map(([a]) => a.type)).toEqual(["merge", "convertToDraft", "updateBranch", "close"]);
+    expect(button("Update branch")).not.toHaveAttribute("aria-disabled", "true");
+    open.unmount();
+
+    const closed = failingBar(detailFixture({ pr: { state: "CLOSED" } }));
+    await closed.user.click(button("Reopen"));
+    expect(closed.run).toHaveBeenCalledWith({ type: "reopen" });
+  });
+
+  it("keeps the review dialog open with its comment when submitting fails, and Cancel closes it unsent", async () => {
+    const { user, run } = failingBar(detailFixture());
+    await user.click(button("Review"));
+    await user.type(screen.getByLabelText("Comment"), "Looks good");
+    await user.click(screen.getByRole("button", { name: "Submit review" }));
+    expect(run).toHaveBeenCalledOnce();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByLabelText("Comment")).toHaveValue("Looks good");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a comment's text when posting it fails", async () => {
+    const run = failing();
+    const { user } = renderWithClient(<ConversationTab detail={detailFixture()} viewer={VIEWER} run={run} pending={false} now={new Date("2026-11-25T12:00:00Z")} />);
+    const box = screen.getByRole("textbox", { name: "Add a comment" });
+    await user.type(box, "Ship it");
+    await user.click(screen.getByRole("button", { name: "Comment" }));
+    expect(run).toHaveBeenCalledWith({ type: "comment", body: "Ship it" });
+    expect(box).toHaveValue("Ship it");
   });
 });
 
