@@ -2,7 +2,11 @@
 
 Notable changes to BranchOps. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## [Unreleased]
+
+## [0.1.0] - 2026-12-07
+
+First tagged release: the full dashboard described in the [README](README.md), in demo and live mode.
 
 ### Upgrade notes
 
@@ -21,3 +25,6 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 - Signing in with a corrupted stored password hash that breaks scrypt's N < 2^(16·r) rule now fails the login
   instead of throwing an error (#102).
+
+[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/iamenr0s/branchops/releases/tag/v0.1.0
