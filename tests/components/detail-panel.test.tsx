@@ -287,6 +287,22 @@ describe("detail tabs", () => {
     expect(within(panel).getByRole("link", { name: "2222222" })).toHaveAttribute("href", "https://github.com/acme/web/commit/2222222bbbb");
   });
 
+  it("checks: required ones first within a state, badged Required", async () => {
+    detail = {
+      ...detail,
+      checks: [
+        { name: "optional", state: "SUCCESS", required: false, url: null, summary: null },
+        { name: "build", state: "SUCCESS", required: true, url: null, summary: null },
+      ],
+    };
+    const { user } = await openPanel();
+    await user.click(screen.getByRole("tab", { name: /Checks/ }));
+    const [build, optional] = within(screen.getByRole("tabpanel")).getAllByRole("listitem");
+    expect(build).toHaveTextContent(/build\s*Required/);
+    expect(optional).toHaveTextContent("optional");
+    expect(optional).not.toHaveTextContent("Required");
+  });
+
   it("checks: failures first, and log links only for http(s) URLs", async () => {
     const { user } = await openPanel();
     await user.click(screen.getByRole("tab", { name: /Checks/ }));

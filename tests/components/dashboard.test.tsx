@@ -188,6 +188,18 @@ describe("PR table", () => {
     await user.click(screen.getByRole("button", { name: /^Density: compact/ }));
     expect(screen.getByRole("button", { name: /^Density: comfortable/ })).toBeInTheDocument();
     expect(window.localStorage.getItem(PREF_KEYS.density)).toBe('"comfortable"');
+    await user.click(screen.getByRole("button", { name: /^Density: comfortable/ }));
+    expect(window.localStorage.getItem(PREF_KEYS.density)).toBe('"compact"');
+  });
+
+  it("opens a PR from its title and marks that row's title as current", async () => {
+    const { user } = await renderDashboard();
+    const [first, second] = [...document.querySelectorAll<HTMLButtonElement>("button[data-open-pr]")].map((b) => b.dataset.openPr!);
+    const title = (id: string) => document.querySelector(`button[data-open-pr="${CSS.escape(id)}"]`);
+    await user.click(title(first!)!);
+    expect(new URL(router.replace.mock.lastCall![0] as string, "http://x").searchParams.get("pr")).toBe(first);
+    await waitFor(() => expect(title(first!)).toHaveAttribute("aria-current", "true"));
+    expect(title(second!)).not.toHaveAttribute("aria-current");
   });
 
   it("selects rows, offers bulk actions for them, and clears the selection", async () => {
