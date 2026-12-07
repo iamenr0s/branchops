@@ -40,6 +40,15 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return timingSafeEqual(key, expected);
 }
 
+/**
+ * Recovery codes (80 random bits each): scrypt N=2^14 (about 16 MiB) salted with the admin's id. Deterministic per admin,
+ * so a code is still found by an exact match in the database, while a leaked table costs a slow hash per guess.
+ */
+export async function hashRecoveryCode(code: string, adminId: string): Promise<string> {
+  const key = await derive(code.replace(/[\s-]/g, "").toLowerCase(), Buffer.from(`recovery-code:${adminId}`), 14, 8, 1, 32);
+  return key.toString("hex");
+}
+
 let dummy: Promise<string> | null = null;
 /** A real hash of a random password: checking against it makes an unknown username cost the same as a wrong password. */
 export function dummyPasswordHash(): Promise<string> {

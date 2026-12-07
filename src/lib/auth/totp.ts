@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /** TOTP two-step verification (RFC 6238 over RFC 4226 HOTP, HMAC-SHA1, 6 digits, 30 s), as authenticator apps expect. */
 export const DIGITS = 6;
@@ -86,18 +86,6 @@ export function newRecoveryCodes(count = 10): string[] {
   return Array.from({ length: count }, () =>
     base32Encode(randomBytes(10)).toLowerCase().match(/.{4}/g)!.join("-"),
   );
-}
-
-/**
- * scrypt (N=2^14, r=8, p=1, about 16 MiB) salted with the admin's id. Deterministic per admin, so a code is still found
- * by an exact match in the database, while a leaked table costs a slow hash per guess.
- */
-export function hashRecoveryCode(code: string, adminId: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    scrypt(code.replace(/[\s-]/g, "").toLowerCase(), `recovery-code:${adminId}`, 32, { N: 2 ** 14, r: 8, p: 1 }, (err, key) =>
-      err ? reject(err) : resolve(key.toString("hex")),
-    );
-  });
 }
 
 /** A TOTP code is exactly six digits once spaces are removed; anything else is treated as a recovery code. */

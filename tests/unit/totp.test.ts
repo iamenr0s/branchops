@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  base32Decode, base32Encode, hashRecoveryCode, hotp, newRecoveryCodes, newTotpSecret, otpauthUri, timeStep, totpCode, verifyTotp,
+  base32Decode, base32Encode, hotp, newRecoveryCodes, newTotpSecret, otpauthUri, timeStep, totpCode, verifyTotp,
 } from "@/lib/auth/totp";
 
 // RFC 6238 appendix B, SHA-1 key "12345678901234567890".
@@ -62,15 +62,9 @@ describe("TOTP", () => {
 });
 
 describe("recovery codes", () => {
-  it("issues ten distinct grouped codes and hashes them ignoring case, spaces and dashes", async () => {
+  it("issues ten distinct grouped codes", () => {
     const codes = newRecoveryCodes();
     expect(new Set(codes).size).toBe(10);
     for (const code of codes) expect(code).toMatch(/^[a-z2-7]{4}(-[a-z2-7]{4}){3}$/);
-    const first = codes[0]!;
-    expect(await hashRecoveryCode(first.toUpperCase().replace(/-/g, " "), "admin-1")).toBe(await hashRecoveryCode(first, "admin-1"));
-  });
-
-  it("salts the hash with the admin id", async () => {
-    expect(await hashRecoveryCode("aaaa-bbbb-cccc-dddd", "admin-1")).not.toBe(await hashRecoveryCode("aaaa-bbbb-cccc-dddd", "admin-2"));
   });
 });

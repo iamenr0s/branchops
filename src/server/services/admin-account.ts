@@ -1,8 +1,8 @@
 import "server-only";
 import { ADDRESS_POLICY, USERNAME_POLICY, type ThrottlePolicy } from "@/lib/auth/lockout";
-import { hashRecoveryCode, newRecoveryCodes, newTotpSecret, otpauthUri, verifyTotp } from "@/lib/auth/totp";
+import { newRecoveryCodes, newTotpSecret, otpauthUri, verifyTotp } from "@/lib/auth/totp";
 import { decrypt, encrypt, parseKeyRing } from "@/lib/crypto/encryption";
-import { hashPassword, verifyPassword } from "@/lib/crypto/password";
+import { hashPassword, hashRecoveryCode, verifyPassword } from "@/lib/crypto/password";
 import { getEnv } from "@/lib/env";
 import { prisma } from "@/server/db/prisma";
 import {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashPassword, verifyPassword } from "@/lib/crypto/password";
+import { hashPassword, hashRecoveryCode, verifyPassword } from "@/lib/crypto/password";
 
 describe("admin password hashing", () => {
   it("verifies the right password and rejects a wrong one", async () => {
@@ -29,5 +29,15 @@ describe("admin password hashing", () => {
     // Fits in memory, but OpenSSL requires N < 2^(16·r)
     await expect(verifyPassword("correct horse battery", hash.replace("scrypt$15$8$", "scrypt$16$1$"))).resolves.toBe(false);
     expect(await verifyPassword("correct horse battery", hash)).toBe(true); // the defaults still fit
+  });
+});
+
+describe("recovery code hashing", () => {
+  it("ignores case, spaces and dashes", async () => {
+    expect(await hashRecoveryCode("AAAA BBBB-CCCC DDDD", "admin-1")).toBe(await hashRecoveryCode("aaaa-bbbb-cccc-dddd", "admin-1"));
+  });
+
+  it("salts the hash with the admin id", async () => {
+    expect(await hashRecoveryCode("aaaa-bbbb-cccc-dddd", "admin-1")).not.toBe(await hashRecoveryCode("aaaa-bbbb-cccc-dddd", "admin-2"));
   });
 });

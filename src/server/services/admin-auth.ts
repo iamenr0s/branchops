@@ -5,9 +5,9 @@ import { cache } from "react";
 import { Prisma } from "@/generated/prisma/client";
 import { ADMIN_COOKIE } from "@/lib/auth/admin-cookie";
 import { ADDRESS_POLICY, recordFailure, retryAfterMs, USERNAME_POLICY, type ThrottlePolicy } from "@/lib/auth/lockout";
-import { hashRecoveryCode, looksLikeTotp, verifyTotp } from "@/lib/auth/totp";
+import { looksLikeTotp, verifyTotp } from "@/lib/auth/totp";
 import { decrypt } from "@/lib/crypto/encryption";
-import { dummyPasswordHash, hashPassword, verifyPassword } from "@/lib/crypto/password";
+import { dummyPasswordHash, hashPassword, hashRecoveryCode, verifyPassword } from "@/lib/crypto/password";
 import { getEnv } from "@/lib/env";
 import { prisma } from "@/server/db/prisma";
 

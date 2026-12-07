@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_COOKIE } from "@/lib/auth/admin-cookie";
-import { hashRecoveryCode, totpCode } from "@/lib/auth/totp";
+import { totpCode } from "@/lib/auth/totp";
+import { hashRecoveryCode } from "@/lib/crypto/password";
 import { encrypt } from "@/lib/crypto/encryption";
 import {
   addressKey, completeMfaLogin, createFirstAdmin, endAdminSession, getAdminSession, hasPendingMfa, isHttps, loginAdmin, setupTokenRequired, totpContext,
