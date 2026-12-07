@@ -124,6 +124,13 @@ describe("RediscoverButton", () => {
     expect(mocks.toast.success).toHaveBeenCalledWith("Found 7 repositories", { description: "Simulated: demo data only." });
   });
 
+  it("does not label a live discovery as simulated", async () => {
+    mocks.rediscover.mockResolvedValue({ ok: true, simulated: false, data: { repositories: 3 } });
+    const { user } = renderWithClient(<RediscoverButton />);
+    await user.click(screen.getByRole("button", { name: "Rediscover repositories" }));
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("Found 3 repositories", { description: undefined }));
+  });
+
   it("reports a failure", async () => {
     mocks.rediscover.mockResolvedValue({ ok: false, error: "GitHub App is not configured" });
     const { user } = renderWithClient(<RediscoverButton />);
