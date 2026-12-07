@@ -1,4 +1,7 @@
-# Full stack: `docker compose up --build`, then open http://localhost:3000 (demo mode unless .env configures GitHub).
+# Full stack, then open http://localhost:3000 (demo mode unless .env configures GitHub):
+#   release images from GitHub:   `docker compose pull && docker compose up -d`
+#   build from this checkout:     `docker compose up -d --build`
+# BRANCHOPS_VERSION (in .env, default latest) picks the release; migrate and app always use the same one.
 # Development against the database only: `docker compose up -d db`, then `pnpm db:migrate` and `pnpm dev`.
 # App settings come from .env (copy .env.example); DATABASE_URL is overridden to reach the `db` service.
 # POSTGRES_PASSWORD (in .env or the shell) is required; use URL-safe characters, e.g. `openssl rand -hex 24`.
@@ -21,6 +24,7 @@ services:
 
   # One-shot: `prisma migrate deploy` + idempotent seed, before the app starts.
   migrate:
+    image: ghcr.io/iamenr0s/branchops-migrate:${BRANCHOPS_VERSION:-latest}
     build: { context: ., target: migrate }
     env_file: .env
     environment:
@@ -30,6 +34,7 @@ services:
     restart: "no"
 
   app:
+    image: ghcr.io/iamenr0s/branchops:${BRANCHOPS_VERSION:-latest}
     build: { context: ., target: runner }
     env_file: .env
     environment:

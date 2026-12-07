@@ -61,8 +61,11 @@ POSTGRES_PASSWORD=$(openssl rand -hex 24)
 ADMIN_SETUP_TOKEN=$(openssl rand -hex 24)
 ENCRYPTION_KEYS=k1:$(openssl rand -base64 32)
 EOF
-docker compose up --build
+docker compose pull && docker compose up -d
 ```
+
+This runs the release images published to GitHub's container registry; `docker compose up -d --build` builds them
+from the checkout instead.
 
 Compose refuses to start without `POSTGRES_PASSWORD`. Open <http://localhost:3000> and create the admin account that
 protects the instance; the form asks for the `ADMIN_SETUP_TOKEN` from `.env`, so nobody else can claim it first.

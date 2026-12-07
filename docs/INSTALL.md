@@ -72,16 +72,22 @@ built-in health check on `/api/health`.
    managed database instead, drop the `db` service and set `DATABASE_URL` in the `migrate` and `app` services.
    PostgreSQL applies `POSTGRES_PASSWORD` only when it first creates the `pgdata` volume; to change it later, run
    `ALTER USER prcc PASSWORD '…'` in the database as well.
-2. Start the stack:
+2. Set `BRANCHOPS_VERSION` in `.env` to the release to run (e.g. `0.1.0`; default `latest`), then start the stack
+   with the prebuilt images from GitHub's container registry:
 
    ```sh
-   docker compose up -d --build
+   docker compose pull && docker compose up -d
    ```
 
+   To build the images from the checkout instead (e.g. for unreleased changes): `docker compose up -d --build`.
+   A local build is tagged with the same image names, so a later `docker compose pull` replaces it.
+
    The one-shot `migrate` service runs `prisma migrate deploy` and the seed before `app` starts, so upgrades apply
-   migrations automatically: `git pull && docker compose up -d --build`.
+   migrations automatically: raise `BRANCHOPS_VERSION`, then `docker compose pull && docker compose up -d`
+   (or `git pull && docker compose up -d --build` when building locally).
    With **podman-compose**, which does not wait for `migrate` to finish, run it first:
-   `podman-compose up --build migrate && podman-compose up -d app`.
+   `podman-compose pull && podman-compose up migrate && podman-compose up -d app` (add `--build` to both `up`
+   commands, and drop the `pull`, to build locally).
 3. Put a TLS-terminating reverse proxy (Caddy, nginx, Traefik) in front of port 3000 and serve it on the domain used in
    the GitHub App's callback and webhook URLs. The proxy must pass `Host` (or `X-Forwarded-Host`): sign-in callbacks
    and the CSRF origin check use it. HSTS is sent on every response and takes effect once served over HTTPS.
@@ -97,8 +103,9 @@ docker run --rm --env-file .env branchops-migrate
 docker run -d --env-file .env -p 3000:3000 branchops
 ```
 
-Or use the prebuilt images published to GitHub's container registry for every release (`linux/amd64`), tagged with
-the version (`0.1.0`), the minor line (`0.1`) and `latest`. Run the `migrate` image of the same version first:
+Or run the prebuilt images directly. Every release publishes them to GitHub's container registry (`linux/amd64`),
+tagged with the version (`0.1.0`), the minor line (`0.1`) and `latest`. Run the `migrate` image of the same version
+first:
 
 ```sh
 docker run --rm --env-file .env ghcr.io/iamenr0s/branchops-migrate:0.1.0
