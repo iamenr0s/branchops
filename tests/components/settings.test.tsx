@@ -285,6 +285,18 @@ describe("SavedViewsSettings", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it("explains a load failure and lists the views after Try again", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: "GitHub is unavailable" }), { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { user } = renderWithClient(<SavedViewsSettings />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Saved views could not be loaded");
+    expect(alert).toHaveTextContent("GitHub is unavailable");
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ savedViews }), { status: 200 }));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("list", { name: "Saved views" })).toBeInTheDocument();
+  });
+
   it("lists views with what they show and a link that opens them", async () => {
     renderWithClient(<SavedViewsSettings />);
     const list = await screen.findByRole("list", { name: "Saved views" });
