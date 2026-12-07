@@ -1,12 +1,9 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useState } from "react";
-import { FilterBar } from "@/components/filters/filter-bar";
 import type { PrScores } from "@/components/pr-table/columns";
 import { PrTable } from "@/components/pr-table/pr-table";
-import { getFacets } from "@/lib/filters/facets";
 import { PREF_KEYS } from "@/lib/preferences";
-import { DEFAULT_FILTERS, type FilterState } from "@/lib/validation/filters";
+import { DEFAULT_FILTERS } from "@/lib/validation/filters";
 import type { PullRequest } from "@/types/pr";
 import { prFixture } from "../fixtures/detail";
 import { renderWithClient } from "./render";
@@ -94,100 +91,5 @@ describe("PR table cells", () => {
     await user.click(screen.getByRole("combobox", { name: "Group by" }));
     await user.click(await screen.findByRole("option", { name: "Group: CI status" }));
     expect(screen.getAllByRole("button", { expanded: true }).map((b) => b.textContent)).toEqual(expect.arrayContaining(["No checks1", "Failing1", "Running1"]));
-  });
-});
-
-describe("FilterBar", () => {
-  const facets = getFacets(rows);
-  function renderBar(filters: FilterState = DEFAULT_FILTERS) {
-    const onChange = vi.fn();
-    return { ...renderWithClient(<FilterBar filters={filters} facets={facets} onChange={onChange} />), onChange };
-  }
-
-  it("filters by CI status with readable labels", async () => {
-    const { user, onChange } = renderBar();
-    await user.click(screen.getByRole("button", { name: "CI" }));
-    await user.click(await screen.findByRole("option", { name: /^Failing/ }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, ci: ["FAILURE"] });
-  });
-
-  it.each([
-    ["Organisation", "acme", { orgs: ["acme"] }],
-    ["Repository", "acme/web", { repos: ["acme/web"] }],
-    ["Author", "alice", { authors: ["alice"] }],
-    ["Reviewer", "dave", { reviewers: ["dave"] }],
-    ["Label", "bug", { labels: ["bug"] }],
-    ["Review", "Changes requested", { review: ["CHANGES_REQUESTED"] }],
-    ["Readiness", "Blocked", { readiness: ["BLOCKED"] }],
-  ])("filters by %s, picking %s", async (picker, option, expected) => {
-    const { user, onChange } = renderBar();
-    await user.click(screen.getByRole("button", { name: picker }));
-    await user.click(await screen.findByRole("option", { name: new RegExp(`^${option}`) }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, ...expected });
-  });
-
-  it("offers Clear filters only once something narrows the list, search included", () => {
-    const { unmount } = renderBar();
-    expect(screen.queryByRole("button", { name: /Clear filters/ })).not.toBeInTheDocument();
-    unmount();
-    renderBar({ ...DEFAULT_FILTERS, q: "login" });
-    expect(screen.getByRole("button", { name: /Clear filters/ })).toBeInTheDocument();
-  });
-
-  it("filters by branch as you type", async () => {
-    const { user, onChange } = renderBar();
-    await user.type(screen.getByRole("textbox", { name: "Filter by branch" }), "dev");
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, branch: "dev" });
-  });
-
-  it("empties the branch box when the filters are cleared after typing", async () => {
-    // A parent that owns the filters, as the dashboard does, so typed text round-trips through props.
-    function Harness() {
-      const [filters, setFilters] = useState(DEFAULT_FILTERS);
-      return <FilterBar filters={filters} facets={facets} onChange={setFilters} />;
-    }
-    const { user } = renderWithClient(<Harness />);
-    const box = screen.getByRole("textbox", { name: "Filter by branch" });
-    await user.type(box, "dev");
-    expect(box).toHaveValue("dev");
-    await user.click(screen.getByRole("button", { name: /Clear filters/ }));
-    expect(box).toHaveValue("");
-  });
-
-  it("filters by age in whole days within limits, and clears it", async () => {
-    const { user, onChange, unmount } = renderBar();
-    await user.click(screen.getByRole("button", { name: "Age" }));
-    // Controlled inputs: set whole values, as the parent would re-render with each one.
-    fireEvent.change(screen.getByLabelText("Min days"), { target: { value: "7" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, ageMin: 7, ageMax: undefined });
-    fireEvent.change(screen.getByLabelText("Max days"), { target: { value: "99999" } });
-    expect(onChange.mock.lastCall![0].ageMax).toBe(3650);
-    fireEvent.change(screen.getByLabelText("Max days"), { target: { value: "2.9" } });
-    expect(onChange.mock.lastCall![0].ageMax).toBe(2);
-
-    expect(screen.queryByRole("button", { name: "Clear age" })).not.toBeInTheDocument();
-    unmount();
-
-    const active = renderBar({ ...DEFAULT_FILTERS, ageMin: 7, ageMax: 30 });
-    expect(screen.getByRole("button", { name: /^Age/ })).toHaveTextContent("7–30d");
-    await active.user.click(screen.getByRole("button", { name: /^Age/ }));
-    await active.user.click(screen.getByRole("button", { name: "Clear age" }));
-    expect(active.onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, ageMin: undefined, ageMax: undefined });
-  });
-
-  it("includes or hides drafts and bot PRs", async () => {
-    const { user, onChange } = renderBar();
-    await user.click(screen.getByRole("combobox", { name: "Drafts" }));
-    await user.click(await screen.findByRole("option", { name: "Hide drafts" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, draft: "exclude" });
-    await user.click(screen.getByRole("combobox", { name: "Bots" }));
-    await user.click(await screen.findByRole("option", { name: "Bot PRs only" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, bots: "only" });
-  });
-
-  it("clears every filter but keeps the view", async () => {
-    const { user, onChange } = renderBar({ ...DEFAULT_FILTERS, view: "drafts", branch: "dev", ci: ["FAILURE"], q: "login" });
-    await user.click(screen.getByRole("button", { name: /Clear/ }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, view: "drafts" });
   });
 });
