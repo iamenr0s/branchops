@@ -244,6 +244,14 @@ describe("repository actions", () => {
     expect(state.revalidatePath).toHaveBeenCalledWith("/settings", "layout");
   });
 
+  it("audits a rediscovery that failed outside GitHub as UNKNOWN", async () => {
+    state.source.discoverRepositories.mockRejectedValueOnce(new Error("connection reset: secret details"));
+    const res = await rediscoverRepositories();
+    expect(res).toMatchObject({ ok: false, error: expect.any(String) });
+    expect(JSON.stringify(res)).not.toContain("secret details");
+    expect(audit()[0]).toMatchObject({ action: "repository.discover", result: "FAILURE", errorCode: "UNKNOWN" });
+  });
+
   it("reports a failed rediscovery", async () => {
     state.source.discoverRepositories.mockRejectedValueOnce(new GitHubError("RATE_LIMITED", 429));
     expect(await rediscoverRepositories()).toMatchObject({ ok: false, error: expect.any(String) });

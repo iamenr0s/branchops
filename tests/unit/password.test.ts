@@ -21,4 +21,11 @@ describe("admin password hashing", () => {
     const truncated = hash.replace(/[^$]+$/, Buffer.alloc(16).toString("base64")); // a 16-byte key is too short to trust
     expect(await verifyPassword("correct horse battery", truncated)).toBe(false);
   });
+
+  it("rejects in-bounds parameters that would exceed scrypt's memory cap, instead of throwing", async () => {
+    const hash = await hashPassword("correct horse battery");
+    await expect(verifyPassword("correct horse battery", hash.replace("scrypt$15$8$", "scrypt$20$32$"))).resolves.toBe(false);
+    await expect(verifyPassword("correct horse battery", hash.replace("scrypt$15$8$", "scrypt$20$1$"))).resolves.toBe(false);
+    expect(await verifyPassword("correct horse battery", hash)).toBe(true); // the defaults still fit
+  });
 });
