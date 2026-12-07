@@ -47,6 +47,15 @@ describe("FilterBar", () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, ...expected });
   });
 
+  it("unticks a chosen value, and clears every value of one picker", async () => {
+    const { user, onChange } = renderBar({ ...DEFAULT_FILTERS, labels: ["bug", "ui"] });
+    await user.click(screen.getByRole("button", { name: /^Label/ }));
+    await user.click(await screen.findByRole("option", { name: /^bug/ }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, labels: ["ui"] });
+    await user.click(screen.getByRole("button", { name: "Clear label" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, labels: [] });
+  });
+
   it("offers Clear filters only once something narrows the list, search included", () => {
     const { unmount } = renderBar();
     expect(screen.queryByRole("button", { name: /Clear filters/ })).not.toBeInTheDocument();
@@ -94,6 +103,19 @@ describe("FilterBar", () => {
     await active.user.click(screen.getByRole("button", { name: /^Age/ }));
     await active.user.click(screen.getByRole("button", { name: "Clear age" }));
     expect(active.onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, ageMin: undefined, ageMax: undefined });
+  });
+
+  it("summarises an open-ended age range, and treats empty or negative days as no limit or zero", async () => {
+    const { unmount } = renderBar({ ...DEFAULT_FILTERS, ageMax: 14 });
+    expect(screen.getByRole("button", { name: /^Age/ })).toHaveTextContent("0–14d");
+    unmount();
+    const { user, onChange } = renderBar({ ...DEFAULT_FILTERS, ageMin: 3 });
+    expect(screen.getByRole("button", { name: /^Age/ })).toHaveTextContent("3–∞d");
+    await user.click(screen.getByRole("button", { name: /^Age/ }));
+    fireEvent.change(screen.getByLabelText("Min days"), { target: { value: "" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, ageMin: undefined, ageMax: undefined });
+    fireEvent.change(screen.getByLabelText("Max days"), { target: { value: "-5" } });
+    expect(onChange.mock.lastCall![0]).toMatchObject({ ageMin: 3, ageMax: 0 });
   });
 
   it("includes or hides drafts and bot PRs", async () => {

@@ -116,6 +116,26 @@ describe("Dashboard", () => {
 });
 
 describe("PR table", () => {
+  it("keeps the table when a refresh fails, says when the data is from, and retries", async () => {
+    const { user, queryClient } = await renderDashboard();
+    const rows = rowCheckboxes().length;
+    status = 502;
+    await queryClient.refetchQueries();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The last refresh failed (GitHub data could not be loaded). Showing data from 12:00 UTC.");
+    expect(rowCheckboxes()).toHaveLength(rows);
+    status = 200;
+    await user.click(within(alert).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("returns to all pull requests from the summary's first stop", async () => {
+    const { user } = await renderDashboard("view=drafts");
+    await user.click(card("Open PRs"));
+    expect(router.replace).toHaveBeenLastCalledWith("/", { scroll: false });
+    await waitFor(() => expect(card("Open PRs")).toHaveAttribute("aria-pressed", "true"));
+  });
+
   it("pages through results and remembers the page size", async () => {
     const { user } = await renderDashboard();
     expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();

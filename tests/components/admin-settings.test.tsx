@@ -74,6 +74,8 @@ describe("AdminMfaSettings", () => {
 
     expect(await screen.findByLabelText("Authenticator secret")).toHaveTextContent("JBSW Y3DP EHPK 3PXP");
     expect(screen.getByRole("link", { name: "open it in the app" })).toHaveAttribute("href", "otpauth://totp/BranchOps?secret=JBSWY3DPEHPK3PXP");
+    await user.click(screen.getByRole("button", { name: "Copy" }));
+    expect(await navigator.clipboard.readText()).toBe("JBSWY3DPEHPK3PXP"); // the raw secret, not the spaced display
     await user.type(screen.getByLabelText("Code from the app"), "123456");
     await user.click(screen.getByRole("button", { name: "Turn on" }));
     expect(mocks.confirmMfa).toHaveBeenCalledWith("123456");
