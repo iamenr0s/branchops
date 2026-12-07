@@ -92,6 +92,12 @@ describe("handleWebhook", () => {
     expect(cache.invalidateUser).not.toHaveBeenCalled();
   });
 
+  it("still reports the processing error when forgetting the delivery fails too", async () => {
+    vi.spyOn(t().repository!, "updateMany").mockRejectedValueOnce(new Error("db down"));
+    vi.spyOn(t().webhookDelivery!, "delete").mockRejectedValueOnce(new Error("delete failed"));
+    await expect(handleWebhook("d10", "push", { repository: { full_name: "acme/web" } })).rejects.toThrow("db down");
+  });
+
   it("forgets a delivery that failed, so GitHub's redelivery is processed instead of skipped", async () => {
     vi.spyOn(t().repository!, "updateMany").mockRejectedValueOnce(new Error("db down"));
     const payload = { repository: { full_name: "acme/web" } };
