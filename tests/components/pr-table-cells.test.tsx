@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useState } from "react";
 import { FilterBar } from "@/components/filters/filter-bar";
 import type { PrScores } from "@/components/pr-table/columns";
 import { PrTable } from "@/components/pr-table/pr-table";
@@ -103,17 +104,54 @@ describe("FilterBar", () => {
     return { ...renderWithClient(<FilterBar filters={filters} facets={facets} onChange={onChange} />), onChange };
   }
 
-  it("filters by CI status and readiness with readable labels", async () => {
+  it("filters by CI status with readable labels", async () => {
     const { user, onChange } = renderBar();
     await user.click(screen.getByRole("button", { name: "CI" }));
     await user.click(await screen.findByRole("option", { name: /^Failing/ }));
     expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, ci: ["FAILURE"] });
   });
 
+  it.each([
+    ["Organisation", "acme", { orgs: ["acme"] }],
+    ["Repository", "acme/web", { repos: ["acme/web"] }],
+    ["Author", "alice", { authors: ["alice"] }],
+    ["Reviewer", "dave", { reviewers: ["dave"] }],
+    ["Label", "bug", { labels: ["bug"] }],
+    ["Review", "Changes requested", { review: ["CHANGES_REQUESTED"] }],
+    ["Readiness", "Blocked", { readiness: ["BLOCKED"] }],
+  ])("filters by %s, picking %s", async (picker, option, expected) => {
+    const { user, onChange } = renderBar();
+    await user.click(screen.getByRole("button", { name: picker }));
+    await user.click(await screen.findByRole("option", { name: new RegExp(`^${option}`) }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, ...expected });
+  });
+
+  it("offers Clear filters only once something narrows the list, search included", () => {
+    const { unmount } = renderBar();
+    expect(screen.queryByRole("button", { name: /Clear filters/ })).not.toBeInTheDocument();
+    unmount();
+    renderBar({ ...DEFAULT_FILTERS, q: "login" });
+    expect(screen.getByRole("button", { name: /Clear filters/ })).toBeInTheDocument();
+  });
+
   it("filters by branch as you type", async () => {
     const { user, onChange } = renderBar();
     await user.type(screen.getByRole("textbox", { name: "Filter by branch" }), "dev");
     expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_FILTERS, branch: "dev" });
+  });
+
+  it("empties the branch box when the filters are cleared after typing", async () => {
+    // A parent that owns the filters, as the dashboard does, so typed text round-trips through props.
+    function Harness() {
+      const [filters, setFilters] = useState(DEFAULT_FILTERS);
+      return <FilterBar filters={filters} facets={facets} onChange={setFilters} />;
+    }
+    const { user } = renderWithClient(<Harness />);
+    const box = screen.getByRole("textbox", { name: "Filter by branch" });
+    await user.type(box, "dev");
+    expect(box).toHaveValue("dev");
+    await user.click(screen.getByRole("button", { name: /Clear filters/ }));
+    expect(box).toHaveValue("");
   });
 
   it("filters by age in whole days within limits, and clears it", async () => {
