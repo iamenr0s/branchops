@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { EligibilityError } from "@/lib/data-source/types";
-import { executeDemoAction, getDemoDetail, getDemoFiles, MAX_FILES } from "@/lib/demo/details";
+import { DEMO_MAX_BODY, executeDemoAction, getDemoDetail, getDemoFiles, MAX_FILES } from "@/lib/demo/details";
 import { generateDemoData, type DemoDataset } from "@/lib/demo/generator";
 import { resetDemoStore } from "@/lib/demo/store";
 import { mergeBlockers } from "@/lib/pr/eligibility";
@@ -175,6 +175,42 @@ describe("simulated actions", () => {
     }
     expect(pr.assignees).toContain(store.viewer.login);
   });
+
+  it("a comment review counts as a comment, an approval without text does not", () => {
+    const pr = approvalOnlyPr();
+    const comments = pr.commentCount;
+    expect(executeDemoAction(store, pr.id, { type: "review", event: "COMMENT", body: "Why?" }).message).toBe("Review comment submitted");
+    const d = getDemoDetail(store, pr.id);
+    expect(d.reviews.at(-1)?.state).toBe("COMMENTED");
+    expect(d.timeline.at(-1)).toMatchObject({ kind: "REVIEWED", detail: "commented" });
+    expect(pr.commentCount).toBe(comments + 1);
+    executeDemoAction(store, pr.id, { type: "review", event: "APPROVE", body: "" });
+    expect(pr.commentCount).toBe(comments + 1);
+  });
+
+  it("unassigning removes the assignee with a timeline event", () => {
+    const pr = approvalOnlyPr();
+    executeDemoAction(store, pr.id, { type: "setAssignees", add: [store.viewer.login], remove: [] });
+    executeDemoAction(store, pr.id, { type: "setAssignees", add: [], remove: [store.viewer.login] });
+    expect(pr.assignees).not.toContain(store.viewer.login);
+    expect(getDemoDetail(store, pr.id).timeline.at(-1)).toMatchObject({ kind: "UNASSIGNED", detail: store.viewer.login });
+  });
+
+  it("keeps only the latest 50 comments and timeline events a visitor adds", () => {
+    const pr = approvalOnlyPr();
+    for (let i = 0; i < 60; i++) executeDemoAction(store, pr.id, { type: "comment", body: `c${i}` });
+    const d = getDemoDetail(store, pr.id);
+    expect(d.comments).toHaveLength(50);
+    expect(d.comments.at(-1)?.body).toBe("c59");
+    expect(d.timeline).toHaveLength(50);
+  });
+
+  it("attributes actions to a viewer who is not one of the demo developers", () => {
+    const pr = approvalOnlyPr();
+    store.developers = store.developers.filter((d) => d.login !== store.viewer.login);
+    executeDemoAction(store, pr.id, { type: "comment", body: "Hi" });
+    expect(getDemoDetail(store, pr.id).comments.at(-1)?.author).toEqual({ login: store.viewer.login, name: null, avatarUrl: null, isBot: false });
+  });
 });
 
 describe("ineligible simulated actions", () => {
@@ -203,5 +239,12 @@ describe("ineligible simulated actions", () => {
   it("refuses an unknown label", () => {
     const pr = open();
     expectRefused(pr.id, { type: "setLabels", add: ["definitely-not-a-label"], remove: [] }, /does not exist/);
+  });
+
+  it("refuses demo comments and reviews over the length limit", () => {
+    const pr = approvalOnlyPr();
+    const body = "x".repeat(DEMO_MAX_BODY + 1);
+    expectRefused(pr.id, { type: "comment", body }, "Demo comments are limited to 2,000 characters");
+    expectRefused(pr.id, { type: "review", event: "COMMENT", body }, "Demo comments are limited to 2,000 characters");
   });
 });

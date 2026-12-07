@@ -315,6 +315,34 @@ describe("SavedViewsSettings", () => {
     expect(mocks.deleteView).toHaveBeenCalledWith({ id: "v2" });
   });
 
+  it("counts several filters, and confirms a live rename without a demo note", async () => {
+    savedViews = [{ id: "v3", name: "Mine", filters: { ...DEFAULT_FILTERS, repos: ["acme/web"], authors: ["alice"] } }];
+    mocks.renameView.mockResolvedValue({ ok: true, simulated: false, data: null });
+    const { user } = renderWithClient(<SavedViewsSettings />);
+    const name = await screen.findByRole("textbox", { name: "Name of saved view Mine" });
+    expect(name.closest("li")).toHaveTextContent("· 2 filters");
+    await user.type(name, " too{Enter}");
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("Renamed to “Mine too”", { description: undefined }));
+    expect(mocks.renameView).toHaveBeenCalledWith({ id: "v3", name: "Mine too" });
+  });
+
+  it("says when deleting fails", async () => {
+    mocks.deleteView.mockResolvedValue({ ok: false, error: "View not found" });
+    const { user } = renderWithClient(<SavedViewsSettings />);
+    await user.click(await screen.findByRole("button", { name: "Delete saved view Everything" }));
+    await user.click(screen.getByRole("button", { name: "Delete view" }));
+    await waitFor(() => expect(mocks.toast.error).toHaveBeenCalledWith("Saved view not changed", { description: "View not found" }));
+    expect(mocks.toast.success).not.toHaveBeenCalled();
+  });
+
+  it("shows a load error with retry", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "GitHub is unavailable" }), { status: 502 })));
+    renderWithClient(<SavedViewsSettings />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Saved views could not be loaded");
+    expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
   it("points to the dashboard when there are no saved views", async () => {
     savedViews = [];
     renderWithClient(<SavedViewsSettings />);

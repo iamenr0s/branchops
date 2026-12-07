@@ -19,11 +19,11 @@ const previewOk = {
   ],
 };
 
-function open(type: BulkActionType, simulated = false) {
+function open(type: BulkActionType, simulated = false, selected = prs) {
   const onClose = vi.fn();
   const onFinished = vi.fn();
   const view = renderWithClient(
-    <BulkDialog type={type} selected={prs} labels={["bug", "ui"]} people={["bob", "carol"]} simulated={simulated} onClose={onClose} onFinished={onFinished} />,
+    <BulkDialog type={type} selected={selected} labels={["bug", "ui"]} people={["bob", "carol"]} simulated={simulated} onClose={onClose} onFinished={onFinished} />,
   );
   return { ...view, onClose, onFinished };
 }
@@ -143,6 +143,60 @@ describe("BulkDialog", () => {
     await user.click(screen.getByRole("button", { name: "Check eligibility" }));
     await screen.findByText("1 eligible");
     expect(mocks.preview.mock.calls[0]![0].action).toEqual({ type: "requestReviewers", reviewers: ["carol"] });
+  });
+
+  it("sends the merge method picked, and keeps the form open with the reason when the check fails", async () => {
+    mocks.preview.mockResolvedValue({ ok: false, error: "Rate limited by GitHub" });
+    const { user } = open("merge");
+    await user.click(screen.getByRole("combobox", { name: "Merge method" }));
+    await user.click(await screen.findByRole("option", { name: "Rebase and merge" }));
+    await user.click(screen.getByRole("button", { name: "Check eligibility" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Rate limited by GitHub");
+    expect(mocks.preview.mock.calls[0]![0].action).toEqual({ type: "merge", method: "REBASE" });
+    expect(screen.getByRole("button", { name: "Check eligibility" })).toBeInTheDocument();
+  });
+
+  it("says the run did not complete when it fails outright, and lets it be retried", async () => {
+    mocks.run.mockRejectedValueOnce(new Error("network"));
+    const { user } = open("close");
+    await user.click(await screen.findByRole("button", { name: "Close 1 pull request" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The bulk operation did not complete. Retry to finish the remaining pull requests.");
+    expect(screen.getByRole("button", { name: "Close 1 pull request" })).toBeEnabled();
+  });
+
+  it("cannot be dismissed while checking, and finishes when dismissed after a run", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    mocks.preview.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    mocks.run.mockResolvedValue({ ok: true, simulated: false, data: [{ prId: "acme/web#1", ok: true, message: "Closed" }] });
+    const { user, onClose, onFinished } = open("close");
+    expect(await screen.findByText("Checking eligibility against current state…")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    resolve(previewOk);
+    await user.click(await screen.findByRole("button", { name: "Close 1 pull request" }));
+    await screen.findByRole("list", { name: "Results" });
+    await user.keyboard("{Escape}");
+    expect(onFinished).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("counts a single selected PR, and falls back to the server's titles for PRs outside the selection", async () => {
+    mocks.run.mockResolvedValue({
+      ok: true,
+      simulated: false,
+      data: [
+        { prId: "acme/web#1", ok: true, message: "Closed" },
+        { prId: "acme/web#9", ok: false, error: "Not found" },
+      ],
+    });
+    const { user } = open("close", false, [prs[0]!]);
+    expect(screen.getByText(/^1 pull request selected\./)).toBeInTheDocument();
+    const affected = await screen.findByRole("list", { name: "Affected pull requests" });
+    expect(within(affected).getByText("Fix footer")).toBeInTheDocument(); // blocked PR #2 was not selected
+    await user.click(screen.getByRole("button", { name: "Close 1 pull request" }));
+    const results = await screen.findByRole("list", { name: "Results" });
+    expect(within(results).getByText("Not found")).toBeInTheDocument();
+    expect(within(results).getByText("Fix footer")).toBeInTheDocument();
   });
 
   it("closes on Cancel without running anything", async () => {
