@@ -26,6 +26,8 @@ describe("admin password hashing", () => {
     const hash = await hashPassword("correct horse battery");
     await expect(verifyPassword("correct horse battery", hash.replace("scrypt$15$8$", "scrypt$20$32$"))).resolves.toBe(false);
     await expect(verifyPassword("correct horse battery", hash.replace("scrypt$15$8$", "scrypt$20$1$"))).resolves.toBe(false);
+    // Fits in memory, but OpenSSL requires N < 2^(16·r)
+    await expect(verifyPassword("correct horse battery", hash.replace("scrypt$15$8$", "scrypt$16$1$"))).resolves.toBe(false);
     expect(await verifyPassword("correct horse battery", hash)).toBe(true); // the defaults still fit
   });
 });
