@@ -138,6 +138,12 @@ describe("saved views (live)", () => {
     expect(await saveViewAction({ name: "Down", filters: DEFAULT_FILTERS })).toEqual({ ok: false, error: "The change could not be saved." });
   });
 
+  it("audits a thrown non-Error as UNKNOWN and shows the generic message", async () => {
+    vi.spyOn(state.db.savedView!, "create").mockRejectedValueOnce("socket closed");
+    expect(await saveViewAction({ name: "Mine", filters: DEFAULT_FILTERS })).toEqual({ ok: false, error: "The change could not be saved." });
+    expect(audit()).toEqual([expect.objectContaining({ action: "view.save", result: "FAILURE", errorCode: "UNKNOWN" })]);
+  });
+
   it("turns a rename that races another into a conflict", async () => {
     const view = (await saveViewAction({ name: "Mine", filters: DEFAULT_FILTERS })) as { data: { id: string } };
     const { Prisma } = await import("@/generated/prisma/client");

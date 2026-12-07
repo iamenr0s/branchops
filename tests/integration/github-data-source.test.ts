@@ -184,6 +184,31 @@ describe("pull request detail and files", () => {
     await expect(source().getPullRequestDetail("acme/web#404")).rejects.toBeInstanceOf(NotFoundError);
   });
 
+  it("reads the detail with the linked account's token and maps it", async () => {
+    db.gitHubAccountRepository.findFirst.mockResolvedValue(link);
+    const empty = { nodes: [] };
+    const calls = serveGraphql(() => ({
+      data: {
+        repository: {
+          viewerPermission: "WRITE", mergeCommitAllowed: true, squashMergeAllowed: true, rebaseMergeAllowed: true, labels: empty, assignableUsers: empty,
+          pullRequest: {
+            ...gqlPullRequest({ number: 7 }), id: "PR_7", body: "Hi", headRefOid: "a".repeat(40), isMergeQueueEnabled: false, viewerCanUpdateBranch: false,
+            reviews: empty, comments: empty, threads: empty, history: { totalCount: 0, nodes: [] }, checksCommit: empty, timelineItems: empty,
+          },
+        },
+      },
+    }));
+    const detail = await source().getPullRequestDetail("acme/web#7");
+    expect(calls.map((c) => [c.token, c.variables])).toEqual([["tok-a1", { owner: "acme", name: "web", number: 7 }]]);
+    expect(detail).toMatchObject({ pr: { number: 7 }, headSha: "a".repeat(40), body: "Hi" });
+  });
+
+  it("passes a failed GraphQL request on as a GitHub error, not as missing data", async () => {
+    db.gitHubAccountRepository.findFirst.mockResolvedValue(link);
+    server.use(http.post(`${API}/graphql`, () => HttpResponse.json({ message: "Server Error" }, { status: 502 })));
+    await expect(source().getPullRequestDetail("acme/web#7")).rejects.toMatchObject({ name: "GitHubError", status: 502 });
+  });
+
   function serveFiles(total: number) {
     const pages: number[] = [];
     server.use(
