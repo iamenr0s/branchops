@@ -97,6 +97,28 @@ describe("AppShell", () => {
     await user.click(screen.getByText("Page content"));
     await user.keyboard("d");
     expect(window.localStorage.getItem(PREF_KEYS.density)).toBe('"comfortable"');
+    await user.keyboard("d");
+    expect(window.localStorage.getItem(PREF_KEYS.density)).toBe('"compact"');
+  });
+
+  it("opens the command palette from the wide and the narrow header button, and the shortcuts help from its button", async () => {
+    const { user } = await renderShell();
+    for (const button of [screen.getByRole("button", { name: /^Command/ }), screen.getByRole("button", { name: "Open command palette" })]) {
+      await user.click(button);
+      expect(await screen.findByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    }
+    await user.click(screen.getByRole("button", { name: "Keyboard shortcuts (?)" }));
+    expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
+  });
+
+  it("opens the mobile navigation from the header, and closes it once a link is followed", async () => {
+    const { user } = await renderShell();
+    await user.click(screen.getByRole("button", { name: "Open navigation" }));
+    const drawer = await screen.findByRole("dialog", { name: "BranchOps" });
+    await user.click(within(within(drawer).getByRole("navigation", { name: "Main" })).getByRole("link", { name: /Analytics/ }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("ignores single-key shortcuts while typing", async () => {
