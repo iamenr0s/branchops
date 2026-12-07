@@ -250,6 +250,21 @@ describe("NotificationSettings", () => {
     await waitFor(() => expect(mocks.removeWebhook).toHaveBeenCalledWith({ kind: "SLACK" }));
   });
 
+  it("resumes a paused webhook, names a URL whose host cannot be shown, and drops the hint once both are connected", async () => {
+    mocks.setWebhookEnabled.mockResolvedValue({ ok: true, simulated: false, data: null });
+    const both: WebhookTargetView[] = [
+      { kind: "SLACK", configured: true, enabled: false, host: null },
+      { kind: "TEAMS", configured: true, enabled: true, host: "example.webhook.office.com" },
+    ];
+    const { user } = renderWithClient(<NotificationSettings initialPrefs={prefs()} targets={both} simulated={false} />);
+    const slack = screen.getByRole("region", { name: "Slack" });
+    expect(slack).toHaveTextContent("Paused · stored URL");
+    expect(screen.queryByText(/take effect once that webhook is connected/)).not.toBeInTheDocument();
+    await user.click(within(slack).getByRole("switch", { name: "Send notifications to Slack" }));
+    await waitFor(() => expect(mocks.setWebhookEnabled).toHaveBeenCalledWith({ kind: "SLACK", enabled: true }));
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("Slack resumed", { description: undefined }));
+  });
+
   it("cannot send a test to a paused webhook", () => {
     renderWithClient(<NotificationSettings initialPrefs={prefs()} targets={[{ ...targets[0]!, enabled: false }, targets[1]!]} simulated={false} />);
     const slack = screen.getByRole("region", { name: "Slack" });
