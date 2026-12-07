@@ -172,6 +172,62 @@ describe("DetailPanel", () => {
     expect(handle).toHaveAttribute("aria-valuenow", "420");
     expect(window.localStorage.getItem(PREF_KEYS.detailWidth)).toBe("420");
   });
+
+  it("leaves other keys on the resize handle alone", async () => {
+    await openPanel();
+    const handle = screen.getByRole("separator", { name: "Resize details panel" });
+    expect(fireEvent.keyDown(handle, { key: "a" })).toBe(true); // not default-prevented
+    expect(handle).toHaveAttribute("aria-valuenow", "720");
+  });
+
+  it("narrows a saved width when the window shrinks", async () => {
+    window.localStorage.setItem(PREF_KEYS.detailWidth, "1600");
+    await openPanel();
+    const handle = screen.getByRole("separator", { name: "Resize details panel" });
+    expect(handle).toHaveAttribute("aria-valuenow", "784"); // shown clamped to 1024 - 240
+    act(() => void window.dispatchEvent(new Event("resize")));
+    await waitFor(() => expect(window.localStorage.getItem(PREF_KEYS.detailWidth)).toBe("784"));
+  });
+
+  it("makes the rest of the app inert on mobile, following the breakpoint, and releases it on close", async () => {
+    let onChange = () => {};
+    const query = { matches: true, addEventListener: (_: string, fn: () => void) => (onChange = fn), removeEventListener: vi.fn() };
+    vi.stubGlobal("matchMedia", () => query);
+    const shell = document.body.appendChild(Object.assign(document.createElement("div"), { id: "app-shell" }));
+    try {
+      const { user } = await openPanel();
+      expect(shell.inert).toBe(true);
+      query.matches = false;
+      act(() => onChange());
+      expect(shell.inert).toBe(false);
+      query.matches = true;
+      act(() => onChange());
+      await user.click(screen.getByRole("button", { name: "Close details (Esc)" }));
+      await waitFor(() => expect(shell.inert).toBe(false));
+      expect(query.removeEventListener).toHaveBeenCalledWith("change", onChange);
+    } finally {
+      shell.remove();
+    }
+  });
+
+  it("shows live PRs without the simulated badge, and no GitHub link when the PR has no URL", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      new Response(JSON.stringify(url === "/api/pulls" ? { ...pulls, mode: "github" } : detailFixture({ pr: { url: "" } })), { status: 200 }),
+    );
+    await openPanel();
+    expect(screen.queryByText("Simulated actions")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open on GitHub" })).not.toBeInTheDocument();
+  });
+
+  it("shows an error when the pull request list behind the panel fails to load", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url === "/api/pulls" ? new Response(JSON.stringify({ error: "down" }), { status: 500 }) : new Response(JSON.stringify(detail), { status: 200 }),
+    );
+    nav.setQuery(openQuery);
+    renderWithClient(<DetailPanel />);
+    expect(await screen.findByText("Pull request could not be loaded")).toBeInTheDocument();
+    expect(screen.getByText("No data.")).toBeInTheDocument();
+  });
 });
 
 describe("detail tabs", () => {

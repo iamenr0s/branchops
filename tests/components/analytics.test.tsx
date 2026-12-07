@@ -5,6 +5,7 @@ import { METRIC_DEFINITIONS } from "@/lib/analytics/definitions";
 import { generateDemoData } from "@/lib/demo/generator";
 import { DEFAULT_SCORING_RULES } from "@/lib/scoring/score";
 import type { PullsPayload } from "@/types/pr";
+import { prFixture } from "../fixtures/detail";
 import { renderWithClient } from "./render";
 
 const NOW = new Date("2026-11-25T12:00:00Z");
@@ -115,6 +116,47 @@ describe("AnalyticsDashboard", () => {
     payload.pullRequests = [];
     await renderAnalytics();
     expect(screen.getByText("No pull requests yet")).toBeInTheDocument();
+  });
+
+  it("shows a dash for metrics with no samples, and says when no checks concluded", async () => {
+    payload.pullRequests = [prFixture({ repoFullName: demo.repositories[0]!.fullName, createdAt: "2026-11-20T10:00:00Z", firstReviewAt: null, ciStatus: "NONE" })];
+    await renderAnalytics();
+    expect(headline("Average time to merge")).toBe("—");
+    expect(section("Average time to merge")).toHaveTextContent("Median — · 0 PRs");
+    expect(headline("Average time to first review")).toBe("—");
+    expect(headline("CI failure rate")).toBe("—");
+    expect(section("CI failure rate by repository")).toHaveTextContent("No concluded checks in this range.");
+  });
+
+  it("shows short durations in minutes and hours, a single sample, and counts selected repositories", async () => {
+    const [a, b] = demo.repositories.filter((r) => r.included);
+    const created = "2026-11-20T10:00:00Z";
+    payload.pullRequests = [
+      prFixture({ id: "1", repoFullName: a!.fullName, createdAt: created, firstReviewAt: "2026-11-20T10:30:00Z", mergedAt: "2026-11-20T13:00:00Z", state: "MERGED", ciStatus: "SUCCESS" }),
+      prFixture({ id: "2", repoFullName: b!.fullName, createdAt: created, firstReviewAt: null, ciStatus: "NONE" }),
+    ];
+    const { user } = await renderAnalytics();
+    expect(headline("Average time to merge")).toBe("3.0 h");
+    expect(headline("Average time to first review")).toBe("30 min");
+    expect(section("Average time to first review")).toHaveTextContent("1 PR");
+    expect(section("Average time to first review")).not.toHaveTextContent("1 PRs");
+    expect(headline("CI failure rate")).toBe("0%");
+    await user.click(screen.getByRole("button", { name: "Repository" }));
+    for (const repo of [a!, b!]) await user.click(await screen.findByRole("option", { name: new RegExp(`^${repo.fullName}`) }));
+    await user.keyboard("{Escape}");
+    expect(screen.getByText(/· 2 repositories$/)).toBeInTheDocument();
+  });
+
+  it("keeps the last data when a refresh fails, says so, and retries", async () => {
+    const { user, queryClient } = await renderAnalytics();
+    status = 502;
+    await queryClient.refetchQueries();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The last refresh failed (GitHub data could not be loaded). Showing data from");
+    expect(section("PR throughput")).toBeInTheDocument();
+    status = 200;
+    await user.click(within(alert).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
 
   it("shows a load error with retry", async () => {
