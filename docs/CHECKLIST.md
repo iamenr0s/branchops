@@ -76,3 +76,10 @@ Tick an item only when it works end-to-end, including in demo mode. Spec referen
 - [x] README (demo mode) with docs/INSTALL.md (configuration, production deployment) and docs/DEVELOPMENT.md (local dev)
 - [x] GitHub Actions CI: lint, typecheck, test, build, e2e
 - [x] Final `/verify` green
+
+## Post-release — test coverage
+
+- [x] Coverage pass (#96–#101): 99.29% lines, 97.34% branches, 99.1% statements, 98.35% functions (`pnpm exec vitest run --coverage`)
+- [x] Bug found by the pass fixed: a stored password hash whose scrypt cost exceeds the 128 MiB cap is rejected instead of throwing (#100)
+- [x] Dead code removed: the unreachable analytics activity empty state (#97) and the unused `resetFilters` (#100)
+- [x] Remaining uncovered code is unreachable by tests on purpose: guards behind disabled submit buttons, SSR/framework glue (app pages, providers, instrumentation), demo-generator branches the fixed seed never takes, and defensive `??` fallbacks
