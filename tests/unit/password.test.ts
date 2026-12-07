@@ -18,5 +18,7 @@ describe("admin password hashing", () => {
     expect(await verifyPassword("x", "not-a-hash")).toBe(false);
     expect(await verifyPassword("correct horse battery", hash.replace("scrypt$15$", "scrypt$30$"))).toBe(false);
     expect(await verifyPassword("correct horse battery", `${hash}$extra`)).toBe(false);
+    const truncated = hash.replace(/[^$]+$/, Buffer.alloc(16).toString("base64")); // a 16-byte key is too short to trust
+    expect(await verifyPassword("correct horse battery", truncated)).toBe(false);
   });
 });

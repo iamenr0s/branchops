@@ -25,6 +25,20 @@ describe("TOTP", () => {
     expect(totpCode(secret, 59_000)).toBe("287082");
   });
 
+  it("encodes partial 5-bit groups and decodes RFC 4648 text with padding, spaces or lower case", () => {
+    // RFC 4648 section 10 test vectors, padding dropped.
+    const vectors: Array<[string, string]> = [["f", "MY"], ["fo", "MZXQ"], ["foo", "MZXW6"], ["foob", "MZXW6YQ"], ["fooba", "MZXW6YTB"], ["foobar", "MZXW6YTBOI"]];
+    for (const [plain, encoded] of vectors) {
+      expect(base32Encode(Buffer.from(plain))).toBe(encoded);
+      expect(base32Decode(encoded).toString()).toBe(plain);
+    }
+    expect(base32Decode("mzxw 6ytb oi======").toString()).toBe("foobar");
+  });
+
+  it("refuses characters outside the base32 alphabet", () => {
+    expect(() => base32Decode("MZXW1")).toThrow("Invalid base32");
+  });
+
   it("accepts one step of drift, refuses two, and never accepts a step twice", () => {
     const secret = newTotpSecret();
     const now = 1_800_000_000_000;

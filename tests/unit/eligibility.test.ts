@@ -120,6 +120,11 @@ describe("draft toggles", () => {
     expect(reason(as("WRITE"), { type: "markReady" })).toBe("Already ready for review");
     expect(allowed("WRITE", { type: "markReady" }, { pr: { isDraft: true } })).toBe(true);
   });
+
+  it("markReady needs an open pull request and, for non-authors, write access", () => {
+    expect(reason(as("WRITE", { pr: { isDraft: true, state: "CLOSED" } }), { type: "markReady" })).toBe("Only open pull requests can be marked ready");
+    expect(reason(as("TRIAGE", { pr: { isDraft: true } }), { type: "markReady" })).toBe("Only the author or users with write access can mark it ready");
+  });
 });
 
 describe("updateBranch", () => {

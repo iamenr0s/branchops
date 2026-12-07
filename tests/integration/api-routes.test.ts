@@ -84,6 +84,20 @@ describe("POST /api/webhooks/github", () => {
     expect(await status(await webhook(delivery(PAYLOAD, headers)))).toEqual([400, "Missing delivery headers"]);
   });
 
+  it("refuses a signed delivery that leaves out the delivery and event headers entirely", async () => {
+    const bare = new NextRequest("http://localhost/api/webhooks/github", { method: "POST", body: PAYLOAD, headers: { "x-hub-signature-256": sign(PAYLOAD) } });
+    expect(await status(await webhook(bare))).toEqual([400, "Missing delivery headers"]);
+  });
+
+  it("treats a request without a body as empty, so it fails as invalid JSON", async () => {
+    const empty = new NextRequest("http://localhost/api/webhooks/github", {
+      method: "POST",
+      headers: { "x-hub-signature-256": sign(""), "x-github-delivery": DELIVERY, "x-github-event": "pull_request" },
+    });
+    expect(await status(await webhook(empty))).toEqual([400, "Invalid JSON"]);
+    expect(state.handleWebhook).not.toHaveBeenCalled();
+  });
+
   it("answers GitHub's ping without processing it", async () => {
     expect(await status(await webhook(delivery("{}", { "x-github-event": "ping" })))).toEqual([200, "ok"]);
     expect(state.handleWebhook).not.toHaveBeenCalled();
