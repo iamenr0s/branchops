@@ -157,7 +157,7 @@ export async function consumeSecondFactor(
     });
     return count === 1;
   }
-  const hash = hashRecoveryCode(code);
+  const hash = await hashRecoveryCode(code, admin.id);
   const removed = await prisma.$executeRaw`
     UPDATE "AdminUser" SET "recoveryCodes" = array_remove("recoveryCodes", ${hash})
     WHERE id = ${admin.id} AND ${hash} = ANY("recoveryCodes")`;

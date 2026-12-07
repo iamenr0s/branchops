@@ -36,12 +36,12 @@ async function setUpAdmin(): Promise<void> {
 }
 
 /** Turns two-step verification on directly in the table; returns the TOTP secret. */
-function enableTotp(recoveryCodes: string[] = []): string {
+async function enableTotp(recoveryCodes: string[] = []): Promise<string> {
   const secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
   Object.assign(db.admins[0]!, {
     totpEnabled: true,
     totpSecretEnc: encrypt(secret, totpContext(db.admins[0]!.id)),
-    recoveryCodes: recoveryCodes.map(hashRecoveryCode),
+    recoveryCodes: await Promise.all(recoveryCodes.map((c) => hashRecoveryCode(c, db.admins[0]!.id))),
   });
   return secret;
 }
@@ -144,7 +144,7 @@ describe("two-step login", () => {
   let secret: string;
   beforeEach(async () => {
     await setUpAdmin();
-    secret = enableTotp(["aaaa-bbbb-cccc-dddd"]);
+    secret = await enableTotp(["aaaa-bbbb-cccc-dddd"]);
     jar.clear();
     db.sessions = [];
     db.audit = [];
