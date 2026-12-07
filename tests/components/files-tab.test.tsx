@@ -118,13 +118,21 @@ describe("TimelineTab wording", () => {
     ["COMMENTED", null, "commented"],
     ["REVIEW_REQUESTED", "bob", "requested a review from bob"],
     ["REVIEW_REQUESTED", null, "requested a review from someone"],
+    ["OPENED", null, "opened the pull request"],
     ["ASSIGNED", "carol", "assigned carol"],
+    ["ASSIGNED", null, "assigned someone"],
     ["UNASSIGNED", "carol", "unassigned carol"],
+    ["UNASSIGNED", null, "unassigned someone"],
+    ["LABELED", "bug", "added the label bug"],
+    ["LABELED", null, "added the label"],
     ["UNLABELED", "bug", "removed the label bug"],
+    ["UNLABELED", null, "removed the label"],
     ["CONVERTED_TO_DRAFT", null, "converted it to a draft"],
     ["READY_FOR_REVIEW", null, "marked it ready for review"],
     ["BRANCH_UPDATED", null, "updated the branch with the base branch"],
+    ["BRANCH_UPDATED", "a rebase", "updated the branch with a rebase"],
     ["MERGED", "squash", "merged the pull request (squash)"],
+    ["MERGED", null, "merged the pull request"],
     ["CLOSED", null, "closed the pull request"],
     ["REOPENED", null, "reopened the pull request"],
   ];
@@ -134,5 +142,10 @@ describe("TimelineTab wording", () => {
     renderWithClient(<TimelineTab detail={detailFixture({ timeline })} now={new Date(Date.UTC(2026, 10, 2))} />);
     const items = screen.getAllByRole("listitem").reverse(); // shown newest first
     events.forEach(([, , text], i) => expect(items[i]).toHaveTextContent(`alice ${text}`));
+  });
+
+  it("says when there is no activity", () => {
+    renderWithClient(<TimelineTab detail={detailFixture({ timeline: [] })} now={new Date(Date.UTC(2026, 10, 2))} />);
+    expect(screen.getByText("No activity.")).toBeInTheDocument();
   });
 });
