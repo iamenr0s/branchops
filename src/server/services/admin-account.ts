@@ -1,8 +1,8 @@
 import "server-only";
 import { ADDRESS_POLICY, USERNAME_POLICY, type ThrottlePolicy } from "@/lib/auth/lockout";
-import { hashRecoveryCode, newRecoveryCodes, newTotpSecret, otpauthUri, verifyTotp } from "@/lib/auth/totp";
+import { newRecoveryCodes, newTotpSecret, otpauthUri, verifyTotp } from "@/lib/auth/totp";
 import { decrypt, encrypt, parseKeyRing } from "@/lib/crypto/encryption";
-import { hashPassword, verifyPassword } from "@/lib/crypto/password";
+import { hashPassword, hashRecoveryCode, verifyPassword } from "@/lib/crypto/password";
 import { getEnv } from "@/lib/env";
 import { prisma } from "@/server/db/prisma";
 import {
@@ -118,7 +118,7 @@ export async function confirmMfaEnrolment(code: string): Promise<{ ok: true; rec
   const recoveryCodes = newRecoveryCodes();
   await prisma.adminUser.update({
     where: { id: ctx.admin.id },
-    data: { totpEnabled: true, totpLastStep: step, recoveryCodes: recoveryCodes.map(hashRecoveryCode) },
+    data: { totpEnabled: true, totpLastStep: step, recoveryCodes: await Promise.all(recoveryCodes.map((c) => hashRecoveryCode(c, ctx.admin.id))) },
   });
   await startSession(ctx.admin.id, { revokeOthers: true });
   await audit(ctx.actor, "admin.mfa.enable", "SUCCESS");
@@ -149,7 +149,7 @@ export async function regenerateRecoveryCodes(password: string, code: string): P
     (await checkPassword(ctx, password, "admin.mfa.recovery-codes")) ?? (await checkCode(ctx, code, "admin.mfa.recovery-codes"));
   if (failed) return failed;
   const recoveryCodes = newRecoveryCodes();
-  await prisma.adminUser.update({ where: { id: ctx.admin.id }, data: { recoveryCodes: recoveryCodes.map(hashRecoveryCode) } });
+  await prisma.adminUser.update({ where: { id: ctx.admin.id }, data: { recoveryCodes: await Promise.all(recoveryCodes.map((c) => hashRecoveryCode(c, ctx.admin.id))) } });
   await audit(ctx.actor, "admin.mfa.recovery-codes", "SUCCESS");
   return { ok: true, recoveryCodes };
 }

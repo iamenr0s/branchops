@@ -137,7 +137,7 @@ forgotten password is deleting the `AdminUser` row (docs/INSTALL.md).
 Account management (Settings → Admin account), as in lanwarden: password change and optional TOTP two-step
 verification (RFC 6238, SHA-1, 6 digits, 30 s, one step of drift; implemented on `node:crypto`, tested against the RFC
 vectors). The TOTP secret is encrypted with `ENCRYPTION_KEYS` (so MFA needs it, also in demo-only mode) and bound to
-the admin id; 10 recovery codes of 80 random bits are stored as SHA-256. Each TOTP step and each recovery code works
+the admin id; 10 recovery codes of 80 random bits are stored as scrypt (N=2^14) salted with the admin id, deterministic so a code is still found by exact match (earlier releases used SHA-256; those codes no longer match). Each TOTP step and each recovery code works
 once, enforced by conditional updates (`totpLastStep < step`, `array_remove` where present) so concurrent requests
 cannot reuse a code. With MFA on, the password step opens a 5-minute `mfaPending` session that grants nothing; the code
 step replaces it with a real session, and failures stay throttled. Every change needs the current password (plus a

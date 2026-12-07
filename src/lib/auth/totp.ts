@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /** TOTP two-step verification (RFC 6238 over RFC 4226 HOTP, HMAC-SHA1, 6 digits, 30 s), as authenticator apps expect. */
 export const DIGITS = 6;
@@ -81,15 +81,11 @@ export function otpauthUri(secret: string, account: string, issuer = "BranchOps"
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=${DIGITS}&period=${PERIOD_SECONDS}`;
 }
 
-/** Ten single-use codes like `k3fz-9xqa-2mwe-7tbn` (80 random bits each, so an unsalted SHA-256 is safe to store). */
+/** Ten single-use codes like `k3fz-9xqa-2mwe-7tbn` (80 random bits each). */
 export function newRecoveryCodes(count = 10): string[] {
   return Array.from({ length: count }, () =>
     base32Encode(randomBytes(10)).toLowerCase().match(/.{4}/g)!.join("-"),
   );
-}
-
-export function hashRecoveryCode(code: string): string {
-  return createHash("sha256").update(code.replace(/[\s-]/g, "").toLowerCase()).digest("hex");
 }
 
 /** A TOTP code is exactly six digits once spaces are removed; anything else is treated as a recovery code. */

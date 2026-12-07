@@ -61,7 +61,9 @@ export async function getPrefs(ctx: UserContext): Promise<NotificationPrefs> {
 
 export async function setPref(ctx: UserContext, event: NotificationEvent, channel: NotificationChannel, enabled: boolean): Promise<NotificationPrefs> {
   if (ctx.mode === "demo") {
-    demo().prefs[event][channel] = enabled;
+    // Spread, not nested assignment: a key can only become an own property, never reach Object.prototype.
+    const state = demo();
+    state.prefs = { ...state.prefs, [event]: { ...state.prefs[event], [channel]: enabled } };
     return getPrefs(ctx);
   }
   const current = (await getPrefs(ctx))[event];
