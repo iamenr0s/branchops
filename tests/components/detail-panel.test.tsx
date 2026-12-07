@@ -105,6 +105,15 @@ describe("DetailPanel", () => {
     expect(await screen.findByRole("heading", { name: detail.pr.title })).toBeInTheDocument();
   });
 
+  it("shows the HTTP status when the error response is not JSON, such as a proxy's HTML page", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.startsWith("/api/pulls/detail") ? new Response("<html>Gateway Timeout</html>", { status: 504, headers: { "content-type": "text/html" } }) : fetchMock(url),
+    );
+    nav.setQuery(openQuery);
+    renderWithClient(<DetailPanel />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Request failed (504)");
+  });
+
   it("closes with the close button or Escape, keeping the rest of the URL", async () => {
     const { user } = await openPanel(`view=mine&${openQuery}`);
     await user.click(screen.getByRole("button", { name: "Close details (Esc)" }));
