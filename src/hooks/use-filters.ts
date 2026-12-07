@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { parseFilterParams, toSearchParams } from "@/lib/filters/url";
-import { DEFAULT_FILTERS, type FilterState } from "@/lib/validation/filters";
+import type { FilterState } from "@/lib/validation/filters";
 
 /** Filter state lives in the URL so every view is shareable and survives reloads. */
 export const SAVED_VIEW_PARAM = "sv";
@@ -34,8 +34,7 @@ export function useFilters() {
   );
 
   const patchFilters = useCallback((patch: Partial<FilterState>) => setFilters((f) => ({ ...f, ...patch })), [setFilters]);
-  const resetFilters = useCallback(() => setFilters({ ...DEFAULT_FILTERS, view: filters.view }), [filters.view, setFilters]);
 
   const savedViewId = params.get(SAVED_VIEW_PARAM);
-  return { filters, setFilters, patchFilters, resetFilters, savedViewId };
+  return { filters, setFilters, patchFilters, savedViewId };
 }

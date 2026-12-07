@@ -30,6 +30,8 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const [logN, r, p] = [logNText, rText, pText].map(Number) as [number, number, number];
   // Bounds keep a corrupted hash from asking scrypt for unbounded work.
   if (![logN, r, p].every(Number.isInteger) || logN < 10 || logN > 20 || r < 1 || r > 32 || p < 1 || p > 16) return false;
+  // OpenSSL's scrypt needs 128·r·(N + 2 + p) bytes; above maxmem it throws instead of answering.
+  if (128 * r * (2 ** logN + 2 + p) > MAX_MEMORY) return false;
   const expected = Buffer.from(keyText, "base64");
   if (expected.length < 32) return false;
   const key = await derive(password, Buffer.from(saltText, "base64"), logN, r, p, expected.length);
