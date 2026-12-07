@@ -69,6 +69,12 @@ describe("executeGitHubAction requests", () => {
     expect(calls[0]!.body).toEqual({ event: "APPROVE", commit_id: detail.headSha });
   });
 
+  it("a COMMENT review submits and says so", async () => {
+    record();
+    expect(await exec({ type: "review", event: "COMMENT", body: "Looks fine" })).toBe("Review comment submitted");
+    expect(calls[0]!.body).toEqual({ event: "COMMENT", commit_id: detail.headSha, body: "Looks fine" });
+  });
+
   it("comment posts to the issue comments endpoint", async () => {
     record();
     await exec({ type: "comment", body: "Hello" });
@@ -136,6 +142,13 @@ describe("assignees and labels", () => {
       { method: "DELETE", path: "/repos/acme/web/issues/42/assignees", body: { assignees: ["carol"] } },
     ]);
     expect(pauses).toEqual([1000]);
+  });
+
+  it("only removes, without a POST or a pause, when nobody is added", async () => {
+    record();
+    expect(await exec({ type: "setAssignees", add: [], remove: ["carol"] })).toBe("Assignees updated");
+    expect(calls).toEqual([{ method: "DELETE", path: "/repos/acme/web/issues/42/assignees", body: { assignees: ["carol"] } }]);
+    expect(pauses).toEqual([]);
   });
 
   it("reports plain success when every assignee was applied", async () => {
