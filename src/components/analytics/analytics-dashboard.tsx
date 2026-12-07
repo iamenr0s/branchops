@@ -143,32 +143,29 @@ export function AnalyticsDashboard() {
 
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             <MetricSection id="activityByRepo">
-              {report.activityByRepo.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No activity in this range.</p>
-              ) : (
-                <Table className="text-xs">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Repository</TableHead>
-                      <TableHead className="text-right">Opened</TableHead>
-                      <TableHead className="text-right">Merged</TableHead>
-                      <TableHead className="text-right">Closed</TableHead>
-                      <TableHead className="text-right">Open now</TableHead>
+              {/* Never empty here: an empty range shows the page-level empty state instead. */}
+              <Table className="text-xs">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Repository</TableHead>
+                    <TableHead className="text-right">Opened</TableHead>
+                    <TableHead className="text-right">Merged</TableHead>
+                    <TableHead className="text-right">Closed</TableHead>
+                    <TableHead className="text-right">Open now</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {report.activityByRepo.map((r) => (
+                    <TableRow key={r.repo}>
+                      <TableCell className="font-medium">{r.repo}</TableCell>
+                      <TableCell className="text-right tabular-nums">{r.opened}</TableCell>
+                      <TableCell className="text-right tabular-nums">{r.merged}</TableCell>
+                      <TableCell className="text-right tabular-nums">{r.closed}</TableCell>
+                      <TableCell className="text-right tabular-nums">{r.open}</TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {report.activityByRepo.map((r) => (
-                      <TableRow key={r.repo}>
-                        <TableCell className="font-medium">{r.repo}</TableCell>
-                        <TableCell className="text-right tabular-nums">{r.opened}</TableCell>
-                        <TableCell className="text-right tabular-nums">{r.merged}</TableCell>
-                        <TableCell className="text-right tabular-nums">{r.closed}</TableCell>
-                        <TableCell className="text-right tabular-nums">{r.open}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
+                  ))}
+                </TableBody>
+              </Table>
             </MetricSection>
             <MetricSection id="ciFailure" title="CI failure rate by repository">
               {report.ciFailure.byRepo.length === 0 ? (

@@ -103,6 +103,16 @@ describe("NotificationCentre", () => {
     renderWithClient(<NotificationCentre />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Database unavailable");
   });
+
+  it("loads the list again from the error state's Try again", async () => {
+    status = 500;
+    const { user } = renderWithClient(<NotificationCentre />);
+    await screen.findByRole("alert");
+    status = 200;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Review requested on Add login")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });
 
 describe("NotificationBell", () => {

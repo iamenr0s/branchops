@@ -106,6 +106,16 @@ describe("FilesTab", () => {
     renderWithClient(<FilesTab prId={PR_ID} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Pull request not found");
   });
+
+  it("loads the files again from the error state's Try again", async () => {
+    status = 502;
+    const { user } = renderWithClient(<FilesTab prId={PR_ID} />);
+    await screen.findByRole("alert");
+    status = 200;
+    payload = { files: [file("src/app.ts", added(1))], truncated: false };
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("table", { name: "Diff of src/app.ts" })).toBeInTheDocument();
+  });
 });
 
 describe("TimelineTab wording", () => {
