@@ -151,3 +151,22 @@ describe("writes are never resent after an ambiguous failure (security review)",
     expect(hits.count).toBe(2);
   });
 });
+
+describe("network failures and custom hosts", () => {
+  it("retries a read that never reached GitHub, then reports it unavailable", async () => {
+    const { gh, delays } = client();
+    const hits = sequence("get", "/repos/acme/web", [() => HttpResponse.error()]);
+    const err = await caught(gh.request("GET /repos/{owner}/{repo}", { owner: "acme", repo: "web" }));
+    expect(err).toBeInstanceOf(GitHubError);
+    expect(err.code).toBe("UNAVAILABLE"); // Octokit reports a network failure as status 500
+    expect(hits.count).toBe(4);
+    expect(delays).toEqual([750, 1000, 1500]);
+  });
+
+  it("sends requests to a GitHub Enterprise base URL", async () => {
+    const gh = createGitHubClient({ token: TOKEN, owner: `account:test-${++n}`, baseUrl: "https://ghe.example.com/api/v3" });
+    server.use(http.get("https://ghe.example.com/api/v3/repos/acme/web", () => HttpResponse.json({ id: 7 })));
+    const res = await gh.request("GET /repos/{owner}/{repo}", { owner: "acme", repo: "web" });
+    expect(res.data).toEqual({ id: 7 });
+  });
+});
