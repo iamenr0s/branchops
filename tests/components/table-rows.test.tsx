@@ -123,6 +123,34 @@ describe("Table pagination", () => {
   });
 });
 
+describe("Table states", () => {
+  const renderTable = (rows = [prFixture()], filters = DEFAULT_FILTERS, onClearFilters = vi.fn()) =>
+    renderWithClient(
+      <PrTable rows={rows} now={new Date("2026-11-25T12:00:00Z")} filters={filters} onPatchFilters={vi.fn()} onClearFilters={onClearFilters} scores={new Map()} bulk={{ labels: [], people: [], simulated: true }} />,
+    );
+
+  it("describes an empty view without offering to clear filters", () => {
+    renderTable([]);
+    expect(screen.getByText("Nothing here right now")).toBeInTheDocument();
+    expect(screen.getByText(/— no pull requests currently match\.$/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
+  });
+
+  it("offers to clear filters when they hide every row", async () => {
+    const onClearFilters = vi.fn();
+    const { user } = renderTable([], { ...DEFAULT_FILTERS, q: "nothing" }, onClearFilters);
+    expect(screen.getByText("No pull requests match these filters")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(onClearFilters).toHaveBeenCalledOnce();
+  });
+
+  it("ignores a stored grouping that is not offered", () => {
+    window.localStorage.setItem(PREF_KEYS.groupBy, JSON.stringify("colour"));
+    renderTable();
+    expect(screen.getByRole("combobox", { name: "Group by" })).toHaveTextContent("No grouping");
+  });
+});
+
 describe("useLocalStorage", () => {
   it("falls back when the stored value is not valid JSON, and recovers once a value is saved", async () => {
     window.localStorage.setItem("k", "{not json");

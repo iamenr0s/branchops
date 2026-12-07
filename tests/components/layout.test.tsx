@@ -259,6 +259,26 @@ describe("Command palette", () => {
     expect(await screen.findByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
   });
 
+  it("opens notifications, clears every filter, and switches a dark theme back to light", async () => {
+    mocks.theme.resolvedTheme = "dark";
+    try {
+      router.setUrl("/?q=old&view=drafts");
+      const { user, dialog } = await openPalette();
+      await user.click(within(dialog).getByRole("option", { name: "Open notifications" }));
+      expect(router.push).toHaveBeenLastCalledWith("/notifications");
+
+      await user.keyboard("{Control>}k{/Control}");
+      await user.click(await screen.findByRole("option", { name: "Clear all filters" }));
+      expect(router.push).toHaveBeenLastCalledWith("/"); // pushed: we are on /notifications now
+
+      await user.keyboard("{Control>}k{/Control}");
+      await user.click(await screen.findByRole("option", { name: "Switch to light mode" }));
+      expect(mocks.theme.setTheme).toHaveBeenCalledWith("light");
+    } finally {
+      mocks.theme.resolvedTheme = "light";
+    }
+  });
+
   it("says when nothing matches", async () => {
     const { user, dialog } = await openPalette();
     await user.type(within(dialog).getByRole("combobox"), "zzzz-nothing-like-this");
