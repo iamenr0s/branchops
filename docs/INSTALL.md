@@ -19,7 +19,8 @@ after it. Only the health check (`/api/health`) and GitHub webhooks (signature-v
   (and a current code once two-step verification is on), and log out every other session. Two-step verification uses
   any TOTP authenticator app and gives you 10 single-use recovery codes; it needs `ENCRYPTION_KEYS`, which encrypts
   the authenticator secret (demo-only installs can set just that one variable).
-- **Upgrading from a release that stored recovery codes as SHA-256:** codes issued before the upgrade no longer work.
+- **Upgrading from a release that stored recovery codes as SHA-256:** codes issued before the upgrade no longer work
+  (see [CHANGELOG.md](../CHANGELOG.md)).
   Sign in with your authenticator and choose **Settings → Admin account → Get new recovery codes**.
 - **Lost authenticator and recovery codes:** turn two-step verification off from the database:
   `docker compose exec db psql -U prcc -d prcc -c 'UPDATE "AdminUser" SET "totpEnabled" = false, "totpSecretEnc" = NULL, "recoveryCodes" = ARRAY[]::text[]'`.

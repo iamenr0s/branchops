@@ -1,0 +1,23 @@
+# Changelog
+
+Notable changes to BranchOps. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## Unreleased
+
+### Upgrade notes
+
+- **Recovery codes issued before this release no longer work.** Two-step verification recovery codes are now stored
+  as scrypt hashes instead of SHA-256 (#103), so codes from an earlier release no longer match. Authenticator codes
+  keep working: sign in with your authenticator app and choose **Settings → Admin account → Get new recovery codes**,
+  then store the new codes safely. If you have lost both your authenticator and your recovery codes, see
+  [Lost authenticator and recovery codes](docs/INSTALL.md) in the install guide.
+
+### Security
+
+- Recovery codes are hashed with scrypt, salted with the admin id (#103).
+- Saving a notification preference in demo mode can no longer write to `Object.prototype` (#103).
+
+### Fixed
+
+- Signing in with a corrupted stored password hash that breaks scrypt's N < 2^(16·r) rule now fails the login
+  instead of throwing an error (#102).
