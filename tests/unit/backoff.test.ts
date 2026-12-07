@@ -37,6 +37,10 @@ describe("decideRetry", () => {
     expect(d.delayMs).toBeGreaterThan(MAX_WAIT_MS);
   });
 
+  it("waits a minute on a secondary limit that gives no retry-after or reset, which is too long to retry", () => {
+    expect(decideRetry({ ...base, status: 429 })).toEqual({ retry: false, delayMs: 60_000, rateLimited: true });
+  });
+
   it("stops after MAX_RETRIES", () => {
     expect(decideRetry({ ...base, status: 503, attempt: MAX_RETRIES - 1 }).retry).toBe(true);
     expect(decideRetry({ ...base, status: 503, attempt: MAX_RETRIES }).retry).toBe(false);

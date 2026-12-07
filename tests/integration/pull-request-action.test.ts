@@ -8,14 +8,17 @@ import { demoAuditLog, listAudit } from "@/server/services/audit";
 import type { PullRequest } from "@/types/pr";
 
 vi.mock("@/server/context", () => ({
-  getRequestContext: async () => ({ mode: "demo" }),
+  getRequestContext: async () => auth.ctx,
   UnauthenticatedError: class extends Error {},
 }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
 
+const auth = vi.hoisted(() => ({ ctx: { mode: "demo" } }));
+
 let store: DemoDataset;
 beforeEach(() => {
   store = resetDemoStore();
+  auth.ctx = { mode: "demo" };
 });
 
 /** An open PR by someone else in a WRITE repo, with a viewer approval allowed. */
@@ -26,6 +29,22 @@ const reviewable = (): PullRequest =>
 const auditSince = (mark: number) => demoAuditLog().slice(0, demoAuditLog().length - mark);
 
 describe("runPullRequestAction (demo)", () => {
+  it("requires sign-in and writes nothing", async () => {
+    auth.ctx = { mode: "anonymous" };
+    const mark = demoAuditLog().length;
+    expect(await runPullRequestAction({ prId: reviewable().id, action: { type: "close" }, idempotencyKey: randomUUID() })).toEqual({ ok: false, error: "Sign in required" });
+    expect(auditSince(mark)).toEqual([]);
+  });
+
+  it("audits who was assigned and unassigned, by login only", async () => {
+    const pr = reviewable();
+    const [who] = getDemoDetail(store, pr.id).assignableUsers.filter((l) => !pr.assignees.includes(l));
+    const mark = demoAuditLog().length;
+    const res = await runPullRequestAction({ prId: pr.id, action: { type: "setAssignees", add: [who], remove: [] }, idempotencyKey: randomUUID() });
+    expect(res.ok).toBe(true);
+    expect(auditSince(mark)[0]).toMatchObject({ action: "pull_request.setAssignees", result: "SUCCESS", metadata: { add: who, remove: "" } });
+  });
+
   it.each([
     ["bad prId", { prId: "not a pr", action: { type: "close" }, idempotencyKey: randomUUID() }],
     ["bad uuid", { prId: "acme/web#1", action: { type: "close" }, idempotencyKey: "123" }],

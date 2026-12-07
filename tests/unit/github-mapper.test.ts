@@ -99,6 +99,11 @@ describe("mapRepository", () => {
     rebaseMergeAllowed: true,
   };
 
+  it("lists every merge method the repository allows, merge commits first", () => {
+    expect(mapRepository({ ...node, mergeCommitAllowed: true }, DEFAULT_REPO_SETTINGS).allowedMergeMethods).toEqual(["MERGE", "SQUASH", "REBASE"]);
+    expect(mapRepository({ ...node, mergeCommitAllowed: true, squashMergeAllowed: false, rebaseMergeAllowed: false }, DEFAULT_REPO_SETTINGS).allowedMergeMethods).toEqual(["MERGE"]);
+  });
+
   it("maps merge methods, default branch fallback and settings", () => {
     const r = mapRepository(node, { ...DEFAULT_REPO_SETTINGS, favourite: true, importance: 4 });
     expect(r).toMatchObject({ id: "acme/web", owner: "acme", name: "web", isPrivate: true, defaultBranch: "main", allowedMergeMethods: ["SQUASH", "REBASE"], favourite: true, importance: 4, included: true });

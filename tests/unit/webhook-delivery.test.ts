@@ -76,6 +76,14 @@ describe("postWebhook", () => {
     expect(fetch).toHaveBeenCalledWith(SLACK, expect.objectContaining({ method: "POST", redirect: "error", body: JSON.stringify({ text: "t" }) }));
   });
 
+  it("POSTs a Teams card to a Teams webhook", async () => {
+    const TEAMS = "https://x.webhook.office.com/webhookb2/abc";
+    const fetch = vi.fn(async () => new Response("1", { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    await postWebhook("TEAMS", TEAMS, msg);
+    expect(fetch).toHaveBeenCalledWith(TEAMS, expect.objectContaining({ method: "POST", redirect: "error", body: JSON.stringify(teamsPayload(msg)) }));
+  });
+
   it("maps non-2xx to HTTP_<status> and network errors to NETWORK", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("no", { status: 404 })));
     const err = await postWebhook("SLACK", SLACK, msg).catch((e: unknown) => e);
