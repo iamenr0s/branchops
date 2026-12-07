@@ -189,6 +189,21 @@ describe("webhook notifications on new events (live)", () => {
     expect(post.mock.calls.at(-1)![2]).toEqual({ title: "BranchOps: 4 more notifications, see the notification centre", url: null });
   });
 
+  it("words a digest of one remaining event in the singular", async () => {
+    await setPref(alice, "READY_TO_MERGE", "slack", false); // one Slack event per PR
+    await observe(alice, Array.from({ length: 11 }, (_, i) => own(i + 1)));
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(11));
+    expect(post.mock.calls.at(-1)![2]).toEqual({ title: "BranchOps: 1 more notification, see the notification centre", url: null });
+  });
+
+  it("still sends to Slack when every event's in-app preference is off", async () => {
+    await setPref(alice, "APPROVED", "inApp", false);
+    await setPref(alice, "READY_TO_MERGE", "inApp", false);
+    await observe(alice, [own(1)]);
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect((await listNotifications(alice)).items).toEqual([]);
+  });
+
   it("stops the burst on a 429 without a digest, and never re-sends the dropped events", async () => {
     post.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new WebhookDeliveryError("HTTP_429"));
     await observe(alice, [own(1), own(2)]); // 4 events
