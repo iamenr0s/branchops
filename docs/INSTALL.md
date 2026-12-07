@@ -97,5 +97,13 @@ docker run --rm --env-file .env branchops-migrate
 docker run -d --env-file .env -p 3000:3000 branchops
 ```
 
+Or use the prebuilt images published to GitHub's container registry for every release (`linux/amd64`), tagged with
+the version (`0.1.0`), the minor line (`0.1`) and `latest`. Run the `migrate` image of the same version first:
+
+```sh
+docker run --rm --env-file .env ghcr.io/iamenr0s/branchops-migrate:0.1.0
+docker run -d --env-file .env -p 3000:3000 ghcr.io/iamenr0s/branchops:0.1.0
+```
+
 Security headers (CSP, `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies, HSTS) are set in
 `next.config.ts`. Run a single app instance: caches, rate-limit state and polling are per process (ADR-014, ADR-021).
