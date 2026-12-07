@@ -109,6 +109,18 @@ describe("ActionBar: other actions", () => {
 });
 
 describe("Picker", () => {
+  it("drops unapplied picks when closed, so reopening starts from the PR's labels", async () => {
+    const { user, run } = bar(detailFixture({ pr: { labels: [{ name: "bug", color: "d73a4a" }] } }));
+    await user.click(button("Labels"));
+    await user.click(screen.getByRole("option", { name: /enhancement/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("1 to add, 0 to remove");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Apply" })).not.toBeInTheDocument());
+    await user.click(button("Labels"));
+    expect(screen.getByRole("status")).toHaveTextContent("No changes");
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("applies only the difference, and never offers the author as a reviewer", async () => {
     const { user, run } = bar(detailFixture({ pr: { labels: [{ name: "bug", color: "d73a4a" }] } }));
     await user.click(button("Labels"));

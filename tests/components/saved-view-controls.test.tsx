@@ -33,6 +33,14 @@ describe("SavedViewControls", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("ignores Enter on a blank name", async () => {
+    const { user } = renderControls();
+    await user.click(screen.getByRole("button", { name: "Save view" }));
+    await user.type(within(screen.getByRole("dialog")).getByRole("textbox", { name: "Name" }), "   {Enter}");
+    expect(mocks.saveView).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("closes the dialog on Cancel without saving", async () => {
     const { user } = renderControls();
     await user.click(screen.getByRole("button", { name: "Save view" }));

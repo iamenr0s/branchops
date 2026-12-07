@@ -62,6 +62,14 @@ describe("FilesTab", () => {
     expect(table).toHaveTextContent("<img src=x onerror=alert(1)>");
   });
 
+  it("shows files in a language it cannot highlight as plain text", async () => {
+    await renderFiles([file("notes.unknownext", "@@ -1,2 +1,2 @@\n context\n+const <b>x</b>")]);
+    const table = screen.getByRole("table", { name: "Diff of notes.unknownext" });
+    expect(table).toHaveTextContent("const <b>x</b>");
+    expect(table.querySelector("[class^='hljs-']")).toBeNull();
+    expect(table.querySelector("b")).toBeNull();
+  });
+
   it("explains files without a diff, and shows renames", async () => {
     await renderFiles([file("logo.png", null, { previousPath: "old-logo.png", status: "renamed" })]);
     const region = screen.getByRole("region", { name: "logo.png" });
