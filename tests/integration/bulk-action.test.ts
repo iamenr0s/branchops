@@ -13,6 +13,11 @@ vi.mock("@/server/context", () => ({
   getRequestContext: async () => auth.ctx,
   UnauthenticatedError: class extends Error {},
 }));
+// The live source needs GitHub credentials; the bulk lock is what the GitHub-mode tests exercise.
+vi.mock("@/lib/data-source/factory", async () => {
+  const { DemoDataSource } = await import("@/lib/demo/data-source");
+  return { getDataSource: async () => new DemoDataSource() };
+});
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
 
 let store: DemoDataset;
@@ -119,6 +124,19 @@ describe("bulk safeguards", () => {
 
     const preview = await previewBulkAction({ action: close, prIds: ids });
     expect(preview.ok).toBe(true);
+  });
+
+  it("locks bulk runs per signed-in user, not across users", async () => {
+    const ids = open().slice(0, 2).map((p) => p.id);
+    const as = (userId: string) => {
+      auth.ctx = { mode: "github", userId } as typeof auth.ctx;
+      return previewBulkAction({ action: close, prIds: ids });
+    };
+    const [alice, bob, aliceAgain] = await Promise.all([as("user-a"), as("user-b"), as("user-a")]);
+    expect(alice.ok).toBe(true);
+    expect(bob.ok).toBe(true);
+    expect(aliceAgain).toEqual({ ok: false, error: "Another bulk operation is still running. Wait for it to finish." });
+    expect((await as("user-a")).ok).toBe(true); // released once the first preview finished
   });
 
   it("requires sign-in for preview and run", async () => {

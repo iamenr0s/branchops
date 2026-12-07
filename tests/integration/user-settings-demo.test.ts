@@ -3,7 +3,7 @@ import { NotFoundError } from "@/lib/data-source/types";
 import { DEFAULT_SCORING_RULES } from "@/lib/scoring/score";
 import { DEFAULT_FILTERS } from "@/lib/validation/filters";
 import type { UserContext } from "@/server/services/pr-pipeline";
-import { deleteView, getScoringRules, listSavedViews, renameView, saveView, setScoringRules, SettingsConflictError, updateViewFilters } from "@/server/services/user-settings";
+import { deleteView, getScoringRules, listSavedViews, MAX_SAVED_VIEWS, renameView, saveView, setScoringRules, SettingsConflictError, updateViewFilters } from "@/server/services/user-settings";
 
 const ctx = { mode: "demo" } as UserContext;
 const g = globalThis as Record<string, unknown>;
@@ -21,6 +21,13 @@ describe("saved views (demo)", () => {
     const again = await saveView(ctx, "MINE", mine);
     expect(again.id).toBe(v.id);
     expect(await listSavedViews(ctx)).toEqual([{ id: v.id, name: "Mine", filters: mine }]);
+  });
+
+  it("caps the number of views, but still lets an existing one be replaced", async () => {
+    for (let i = 0; i < MAX_SAVED_VIEWS; i++) await saveView(ctx, `View ${i}`, DEFAULT_FILTERS);
+    await expect(saveView(ctx, "One too many", DEFAULT_FILTERS)).rejects.toThrow(`At most ${MAX_SAVED_VIEWS} saved views`);
+    expect((await saveView(ctx, "view 0", mine)).filters).toEqual(mine);
+    expect(await listSavedViews(ctx)).toHaveLength(MAX_SAVED_VIEWS);
   });
 
   it("renames, refusing a clash with another view", async () => {

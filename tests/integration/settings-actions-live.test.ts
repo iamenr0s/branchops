@@ -137,6 +137,14 @@ describe("saved views (live)", () => {
     vi.spyOn(state.db.savedView!, "create").mockRejectedValueOnce(new Error("connection reset: secret details"));
     expect(await saveViewAction({ name: "Down", filters: DEFAULT_FILTERS })).toEqual({ ok: false, error: "The change could not be saved." });
   });
+
+  it("turns a rename that races another into a conflict", async () => {
+    const view = (await saveViewAction({ name: "Mine", filters: DEFAULT_FILTERS })) as { data: { id: string } };
+    const { Prisma } = await import("@/generated/prisma/client");
+    vi.spyOn(state.db.savedView!, "updateMany").mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError("dup", { code: "P2002", clientVersion: "x" }));
+    expect(await renameViewAction({ id: view.data.id, name: "Taken" })).toEqual({ ok: false, error: "A view named “Taken” already exists" });
+    expect((await listSavedViews(alice))[0]).toMatchObject({ name: "Mine" });
+  });
 });
 
 describe("scoring rules (live)", () => {
