@@ -72,7 +72,7 @@ built-in health check on `/api/health`.
    managed database instead, drop the `db` service and set `DATABASE_URL` in the `migrate` and `app` services.
    PostgreSQL applies `POSTGRES_PASSWORD` only when it first creates the `pgdata` volume; to change it later, run
    `ALTER USER prcc PASSWORD '…'` in the database as well.
-2. Set `BRANCHOPS_VERSION` in `.env` to the release to run (e.g. `0.1.0`; default `latest`), then start the stack
+2. Set `BRANCHOPS_VERSION` in `.env` to the release to run (e.g. `0.1.1`; default `latest`), then start the stack
    with the prebuilt images from GitHub's container registry:
 
    ```sh
@@ -108,12 +108,12 @@ docker run -d --env-file .env -p 3000:3000 branchops
 ```
 
 Or run the prebuilt images directly. Every release publishes them to GitHub's container registry (`linux/amd64`),
-tagged with the version (`0.1.0`), the minor line (`0.1`) and `latest`. Run the `migrate` image of the same version
+tagged with the version (`0.1.1`), the minor line (`0.1`) and `latest`. Run the `migrate` image of the same version
 first:
 
 ```sh
-docker run --rm --env-file .env ghcr.io/iamenr0s/branchops-migrate:0.1.0
-docker run -d --env-file .env -p 3000:3000 ghcr.io/iamenr0s/branchops:0.1.0
+docker run --rm --env-file .env ghcr.io/iamenr0s/branchops-migrate:0.1.1
+docker run -d --env-file .env -p 3000:3000 ghcr.io/iamenr0s/branchops:0.1.1
 ```
 
 Security headers (CSP, `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies, HSTS) are set in
