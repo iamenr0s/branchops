@@ -187,15 +187,42 @@ jobs:
             -e AUTH_SECRET="$(openssl rand -hex 32)" -e AUTH_URL=http://127.0.0.1:3100 branchops:zap
           for _ in $(seq 1 30); do curl -sf http://127.0.0.1:3100/api/health && exit 0; sleep 1; done
           docker logs app; exit 1
-      # Passive scan of the unauthenticated surface. Any alert not accepted in .zap/rules.tsv fails the job.
-      - name: ZAP baseline
+      # Passive scans. Any alert not accepted in .zap/rules.tsv fails the job. First the unauthenticated surface.
+      - name: ZAP baseline, signed out
         run: |
-          chmod a+w .zap # the ZAP container runs as its own user and writes the report here
+          chmod a+w .zap # the ZAP container runs as its own user and writes the reports here
           docker run --rm --network host -v "$PWD/.zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:2.17.1 \
             zap-baseline.py -t http://127.0.0.1:3100 -c rules.tsv -r zap-report.html
+      # Then signed in: the e2e setup project creates the admin and logs in through the real form.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Sign in as the admin
+        env:
+          E2E_PORT: "3100"
+        run: |
+          CI= pnpm exec playwright test --project=setup # CI unset: reuse the running container, start no server
+          cookie=$(jq -r '.cookies[] | select(.name == "prcc_admin") | .value' tests/e2e/.auth/admin.json)
+          echo "::add-mask::$cookie"
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -b "prcc_admin=$cookie" http://127.0.0.1:3100/)" = 200 ]
+          echo "ZAP_COOKIE=prcc_admin=$cookie" >> "$GITHUB_ENV"
+      # spider.postform=false: the spider must not submit forms (log out, change the password) while signed in.
+      - name: ZAP baseline, signed in
+        run: |
+          docker run --rm --network host -v "$PWD/.zap:/zap/wrk:rw" -e ZAP_AUTH_HEADER=Cookie -e ZAP_AUTH_HEADER_VALUE="$ZAP_COOKIE" \
+            ghcr.io/zaproxy/zaproxy:2.17.1 zap-baseline.py -t http://127.0.0.1:3100/ -c rules.tsv -r zap-auth-report.html \
+            -z "-config spider.postform=false"
+          # Still signed in: otherwise part of the scan ran signed out without anyone noticing.
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $ZAP_COOKIE" http://127.0.0.1:3100/)" = 200 ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: zap-report
-          path: .zap/zap-report.html
+          path: .zap/zap-*report.html
           retention-days: 7
