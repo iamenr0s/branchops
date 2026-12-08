@@ -4,6 +4,7 @@
 #
 #   scripts/security-scan.sh
 #   IMAGE_TAG=0.1.0 scripts/security-scan.sh     # scan ghcr.io/iamenr0s/branchops{,-migrate}:0.1.0 (default: latest)
+#   RUN_ZAP=1 scripts/security-scan.sh           # also an OWASP ZAP baseline of a throwaway instance of those images
 #
 # Needs: pnpm. Optional: uvx (semgrep), gitleaks or docker/podman (to run it), trivy + a built or pulled image.
 set -uo pipefail
@@ -50,6 +51,26 @@ for name in branchops branchops-migrate; do
     rm -f "$archive" "$report"
   else skip "trivy or $image is missing (docker compose build, or docker compose pull)"; fi
 done
+
+step "OWASP ZAP baseline (unauthenticated surface; accepted alerts in .zap/rules.tsv)"
+tag="${IMAGE_TAG:-latest}"
+if [ "${RUN_ZAP:-0}" = 1 ] && [ -n "$ENGINE" ] && "$ENGINE" image inspect "ghcr.io/iamenr0s/branchops:$tag" >/dev/null 2>&1; then
+  # Throwaway database and app: the spider submits forms, such as first-run admin setup.
+  db=postgresql://zap:zap@127.0.0.1:55432/zap
+  "$ENGINE" rm -f branchops-zap-db branchops-zap-app >/dev/null 2>&1
+  "$ENGINE" run -d --name branchops-zap-db -p 55432:5432 -e POSTGRES_USER=zap -e POSTGRES_PASSWORD=zap -e POSTGRES_DB=zap \
+    docker.io/library/postgres:17-alpine >/dev/null
+  for _ in $(seq 1 30); do "$ENGINE" exec branchops-zap-db pg_isready -U zap -d zap >/dev/null 2>&1 && break; sleep 1; done
+  sleep 2
+  if "$ENGINE" run --rm --network host -e DATABASE_URL="$db" "ghcr.io/iamenr0s/branchops-migrate:$tag" >/dev/null 2>&1; then
+    "$ENGINE" run -d --name branchops-zap-app --network host -e PORT=3100 -e DEMO_MODE=true -e DATABASE_URL="$db" \
+      -e AUTH_SECRET="$(openssl rand -hex 32)" -e AUTH_URL=http://127.0.0.1:3100 "ghcr.io/iamenr0s/branchops:$tag" >/dev/null
+    for _ in $(seq 1 30); do curl -sf http://127.0.0.1:3100/api/health >/dev/null && break; sleep 1; done
+    "$ENGINE" run --rm --network host -v "$PWD/.zap:/zap/wrk:ro,Z" ghcr.io/zaproxy/zaproxy:2.17.1 \
+      zap-baseline.py -t http://127.0.0.1:3100 -c rules.tsv && ok || bad
+  else bad; fi
+  "$ENGINE" rm -f branchops-zap-db branchops-zap-app >/dev/null 2>&1
+else skip "set RUN_ZAP=1 (needs docker/podman and ghcr.io/iamenr0s/branchops(-migrate):$tag); it pulls a large image"; fi
 
 printf '\n== summary\n'
 [ ${#skipped[@]} -gt 0 ] && printf '   skipped: %s\n' "${skipped[@]}"

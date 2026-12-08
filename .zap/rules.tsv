@@ -1,0 +1,11 @@
+# ZAP baseline rules (zap-baseline.py -c). Any alert not listed is a WARN, and CI fails on warnings: accept a new one
+# here only with a reason. The file takes rule ids only, so an accepted rule hides all its alerts; what that hides
+# (CORP under 90004, the rest of the CSP under 10055) is asserted in tests/e2e/auth.spec.ts instead.
+10055	IGNORE	(CSP unsafe-inline in script-src and style-src: Next bootstrap, next-themes, Tailwind and Radix need it; untrusted content is sanitised React, see the CSP note in docs/ARCHITECTURE.md)
+10202	IGNORE	(Anti-CSRF tokens: forms are Next server actions, protected by the Origin check in Next and the app)
+90004	IGNORE	(COEP: only needed for cross-origin isolation, which the app does not use; require-corp would block GitHub avatars. CORP is sent and tested)
+10019	IGNORE	(Content-Type missing: bodyless 307 redirects to sign-in)
+10049	IGNORE	(Cache headers: authenticated pages are no-store on purpose, hashed Next assets are immutable)
+10109	IGNORE	(Modern web application: informational)
+10111	IGNORE	(Authentication request identified: informational, the admin login form)
+10031	IGNORE	(User controllable attribute: server-action ids reflected by React, which escapes attributes)
