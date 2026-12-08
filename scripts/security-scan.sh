@@ -59,7 +59,7 @@ if [ "${RUN_ZAP:-0}" = 1 ] && [ -n "$ENGINE" ] && "$ENGINE" image inspect "ghcr.
   db=postgresql://zap:zap@127.0.0.1:55432/zap
   "$ENGINE" rm -f branchops-zap-db branchops-zap-app >/dev/null 2>&1
   "$ENGINE" run -d --name branchops-zap-db -p 55432:5432 -e POSTGRES_USER=zap -e POSTGRES_PASSWORD=zap -e POSTGRES_DB=zap \
-    docker.io/library/postgres:17-alpine >/dev/null
+    "$(awk '/image: .*postgres/ {print $2; exit}' docker-compose.yml)" >/dev/null # the stack's pinned image
   for _ in $(seq 1 30); do "$ENGINE" exec branchops-zap-db pg_isready -U zap -d zap >/dev/null 2>&1 && break; sleep 1; done
   sleep 2
   if "$ENGINE" run --rm --network host -e DATABASE_URL="$db" "ghcr.io/iamenr0s/branchops-migrate:$tag" >/dev/null 2>&1; then

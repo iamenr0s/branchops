@@ -94,7 +94,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
         env:
           POSTGRES_USER: prcc
           POSTGRES_PASSWORD: prcc # ggignore: throwaway CI service container
@@ -165,7 +165,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
         env:
           POSTGRES_USER: prcc
           POSTGRES_PASSWORD: prcc # ggignore: throwaway CI service container

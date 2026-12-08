@@ -4,6 +4,12 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Changed
+
+- The PostgreSQL image (`postgres:17-alpine`) is pinned by digest in `docker-compose.yml` and in CI, like the Node
+  base image, and `scripts/security-scan.sh` reads it from `docker-compose.yml`. Same major version: existing data
+  volumes need no migration.
+
 ## [0.1.3] - 2026-12-08
 
 ### Security
