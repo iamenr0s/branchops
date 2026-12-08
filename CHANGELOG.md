@@ -4,11 +4,19 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-08
+
+The application is unchanged; this release extends the security checks run against it.
+
 ### Security
 
 - The OWASP ZAP baseline also scans signed in: the e2e setup creates the admin and logs in through the real form, and
   ZAP crawls the dashboard, analytics, notifications and settings with that session (59 URLs, up from 26). The
-  spider does not submit forms, and CI checks the session is still valid afterwards.
+  spider does not submit forms, and CI checks the session is still valid afterwards (#121).
+
+### Changed
+
+- Renovate merges digest updates of pinned images and actions by itself once the checks pass (#120).
 
 ## [0.1.4] - 2026-12-08
 
@@ -103,7 +111,8 @@ First tagged release: the full dashboard described in the [README](README.md), i
 - Signing in with a corrupted stored password hash that breaks scrypt's N < 2^(16·r) rule now fails the login
   instead of throwing an error (#102).
 
-[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/iamenr0s/branchops/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/iamenr0s/branchops/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/iamenr0s/branchops/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/iamenr0s/branchops/compare/v0.1.1...v0.1.2
