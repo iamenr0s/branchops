@@ -5,6 +5,10 @@
 node_modules
 src/generated
 coverage
+# trivy-action keeps its database in the workspace; the release build runs after the scan.
+.cache
+trivy.json
+vuln.json
 test-results
 playwright-report
 *.tsbuildinfo

@@ -24,11 +24,12 @@ RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
 COPY . .
-RUN pnpm build && chown -R node:node /app
+RUN pnpm build
 
 # One-shot: apply migrations, then run the idempotent seed. Used by the `migrate` service in docker-compose.yml.
+# Built on `deps`, which already holds the schema, migrations, seed and generated client; the app build is not needed.
 # The global npm and pnpm are dropped: nothing runs them here, and they bundle their own (vulnerable) `tar`.
-FROM build AS migrate
+FROM deps AS migrate
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/pnpm /usr/local/bin/pnpx
 ENV PATH=/app/node_modules/.bin:$PATH
 USER node

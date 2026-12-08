@@ -4,6 +4,14 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Fixed
+
+- The migrate image shrinks from 7 GB to under 2 GB. The release build ran after the Trivy scan and copied its
+  1.9 GB database (and the scan reports) into the image, so the pushed image also differed from the one scanned;
+  `.dockerignore` now excludes them. Migrate is built from the dependency stage instead of the app build, and the
+  `chown -R` that duplicated every file of `/app` into another layer is gone (the app image already copies with
+  `--chown`).
+
 ## [0.1.1] - 2026-12-08
 
 Security release: rebuilt images with no known fixable HIGH or CRITICAL vulnerability, now signed. Upgrade by setting
