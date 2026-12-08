@@ -4,6 +4,12 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Security
+
+- CI runs an OWASP ZAP baseline scan against the built image; an alert not accepted with a reason in `.zap/rules.tsv`
+  fails the build (`RUN_ZAP=1 scripts/security-scan.sh` runs it locally). Responses now send
+  `Cross-Origin-Resource-Policy: same-origin`, and an e2e test checks the security headers ZAP cannot tell apart.
+
 ### Changed
 
 - The Node base image is pinned by digest (`node:26-slim@sha256:…`), declared once and shared by every stage, so a

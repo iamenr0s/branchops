@@ -26,6 +26,8 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  // Nothing cross-origin loads our resources (OAuth callbacks are navigations, webhooks are server-to-server).
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
   // Browsers ignore HSTS on plain HTTP, so this only takes effect behind TLS. No includeSubDomains: self-hosters may
   // share a parent domain with unrelated HTTP services.
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000" }]),

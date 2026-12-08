@@ -2,6 +2,21 @@ import { expect, test } from "@playwright/test";
 import { ADMIN } from "./admin";
 
 // Runs without the saved admin session (see playwright.config.ts).
+// The ZAP baseline (.zap/rules.tsv) groups COEP with CORP, so the headers it cannot tell apart are checked here.
+test("every response carries the security headers", async ({ request }) => {
+  const headers = (await request.get("/sign-in")).headers();
+  expect(headers["cross-origin-resource-policy"]).toBe("same-origin");
+  expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  const csp = headers["content-security-policy"] ?? "";
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toContain("object-src 'none'");
+  expect(csp).not.toMatch(/(^|\s)\*|https:(;|\s|$)/); // no wildcard or scheme-wide sources
+  // `pnpm dev` (local runs) adds unsafe-eval for hot reload; CI tests the production server.
+  if (process.env.CI) expect(csp).not.toContain("unsafe-eval");
+});
+
 test.describe("admin login gate", () => {
   test("pages redirect to the login form", async ({ page }) => {
     for (const path of ["/", "/analytics", "/settings/audit-log"]) {

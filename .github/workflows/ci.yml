@@ -158,3 +158,44 @@ jobs:
           format: json
           output: trivy.json
       - run: scripts/vuln-score.sh trivy.json
+
+  zap:
+    name: OWASP ZAP baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: prcc
+          POSTGRES_PASSWORD: prcc # ggignore: throwaway CI service container
+          POSTGRES_DB: prcc
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U prcc -d prcc"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: docker build --target migrate -t branchops-migrate:zap . && docker build --target runner -t branchops:zap .
+      - run: docker run --rm --network host -e DATABASE_URL branchops-migrate:zap
+      - name: Start the app in demo mode on a throwaway database
+        run: |
+          docker run -d --name app --network host -e PORT=3100 -e DEMO_MODE=true -e DATABASE_URL \
+            -e AUTH_SECRET="$(openssl rand -hex 32)" -e AUTH_URL=http://127.0.0.1:3100 branchops:zap
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:3100/api/health && exit 0; sleep 1; done
+          docker logs app; exit 1
+      # Passive scan of the unauthenticated surface. Any alert not accepted in .zap/rules.tsv fails the job.
+      - name: ZAP baseline
+        run: |
+          chmod a+w .zap # the ZAP container runs as its own user and writes the report here
+          docker run --rm --network host -v "$PWD/.zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:2.17.1 \
+            zap-baseline.py -t http://127.0.0.1:3100 -c rules.tsv -r zap-report.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: zap-report
+          path: .zap/zap-report.html
+          retention-days: 7
