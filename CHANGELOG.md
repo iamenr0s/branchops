@@ -4,6 +4,13 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Security
+
+- Images are scanned with Trivy in CI and before every release push; a fixable HIGH or CRITICAL vulnerability fails
+  the build, and `scripts/vuln-score.sh` prints an informational score. The 0.1.0 images had 25 (app) and 41
+  (migrate) such findings. They are fixed by applying Debian security updates in the image and dropping the unused
+  global npm and pnpm, which bundle a vulnerable `tar`. The migrate image now runs `prisma` directly.
+
 ## [0.1.0] - 2026-12-07
 
 First tagged release: the full dashboard described in the [README](README.md), in demo and live mode.

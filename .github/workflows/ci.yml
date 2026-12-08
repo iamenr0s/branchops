@@ -100,12 +100,30 @@ jobs:
           retention-days: 7
 
   docker:
-    name: Docker image
+    name: Docker image (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      matrix:
+        target: [runner, migrate]
     steps:
       - uses: actions/checkout@v7
       # Only renders the compose file (which requires .env); nothing starts.
       - run: echo "POSTGRES_PASSWORD=config-check-only" > .env && docker compose config --quiet # ggignore
-      - run: docker build --target runner -t branchops:ci .
-      - run: docker build --target migrate -t branchops-migrate:ci .
+      - run: docker build --target ${{ matrix.target }} -t branchops-${{ matrix.target }}:ci .
+      # Pinned by hash: trivy-action's mutable tags were hit by a supply-chain incident in March 2026.
+      - name: Scan the image for HIGH/CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: branchops-${{ matrix.target }}:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Vulnerability score
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: branchops-${{ matrix.target }}:ci
+          ignore-unfixed: true
+          format: json
+          output: trivy.json
+      - run: scripts/vuln-score.sh trivy.json

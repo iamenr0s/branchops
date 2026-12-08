@@ -47,7 +47,34 @@ jobs:
             type=semver,pattern={{version}},value=${{ env.TAG }}
             type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
           flavor: latest=auto
-      - uses: docker/build-push-action@v7
+      # Nothing is pushed unless the image passes the vulnerability scan.
+      - name: Build for scanning
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          load: true
+          tags: ${{ matrix.image }}:scan
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+      # Pinned by hash: trivy-action's mutable tags were hit by a supply-chain incident in March 2026.
+      - name: Scan for HIGH/CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ matrix.image }}:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Vulnerability score
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ matrix.image }}:scan
+          ignore-unfixed: true
+          format: json
+          output: trivy.json
+      - run: scripts/vuln-score.sh trivy.json
+      - name: Build and push
+        uses: docker/build-push-action@v7
         with:
           context: .
           target: ${{ matrix.target }}
