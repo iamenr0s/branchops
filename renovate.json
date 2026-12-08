@@ -6,8 +6,8 @@
   ],
   "packageRules": [
     {
-      "description": "Merge minor and patch updates once all checks pass; majors still need a human",
-      "matchUpdateTypes": ["minor", "patch"],
+      "description": "Merge minor, patch and digest updates (same tag, rebuilt image or action) once all checks pass; majors still need a human",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
       "automerge": true
     },
     {
