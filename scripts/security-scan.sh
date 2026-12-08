@@ -52,7 +52,7 @@ for name in branchops branchops-migrate; do
   else skip "trivy or $image is missing (docker compose build, or docker compose pull)"; fi
 done
 
-step "OWASP ZAP baseline (unauthenticated surface; accepted alerts in .zap/rules.tsv)"
+step "OWASP ZAP baseline, signed out and signed in (accepted alerts in .zap/rules.tsv)"
 tag="${IMAGE_TAG:-latest}"
 if [ "${RUN_ZAP:-0}" = 1 ] && [ -n "$ENGINE" ] && "$ENGINE" image inspect "ghcr.io/iamenr0s/branchops:$tag" >/dev/null 2>&1; then
   # Throwaway database and app: the spider submits forms, such as first-run admin setup.
@@ -68,6 +68,14 @@ if [ "${RUN_ZAP:-0}" = 1 ] && [ -n "$ENGINE" ] && "$ENGINE" image inspect "ghcr.
     for _ in $(seq 1 30); do curl -sf http://127.0.0.1:3100/api/health >/dev/null && break; sleep 1; done
     "$ENGINE" run --rm --network host -v "$PWD/.zap:/zap/wrk:ro,Z" ghcr.io/zaproxy/zaproxy:2.17.1 \
       zap-baseline.py -t http://127.0.0.1:3100 -c rules.tsv && ok || bad
+    # Signed in through the real form by the e2e setup project; the spider must not post forms (log out, password).
+    if E2E_PORT=3100 CI= pnpm exec playwright test --project=setup --reporter=line >/dev/null 2>&1; then
+      cookie="prcc_admin=$(jq -r '.cookies[] | select(.name == "prcc_admin") | .value' tests/e2e/.auth/admin.json)"
+      signed_in() { [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" http://127.0.0.1:3100/)" = 200 ]; }
+      signed_in && "$ENGINE" run --rm --network host -v "$PWD/.zap:/zap/wrk:ro,Z" -e ZAP_AUTH_HEADER=Cookie \
+        -e ZAP_AUTH_HEADER_VALUE="$cookie" ghcr.io/zaproxy/zaproxy:2.17.1 zap-baseline.py -t http://127.0.0.1:3100/ \
+        -c rules.tsv -z "-config spider.postform=false" && signed_in && ok || bad
+    else echo "   signing in failed (pnpm install, pnpm exec playwright install chromium)"; bad; fi
   else bad; fi
   "$ENGINE" rm -f branchops-zap-db branchops-zap-app >/dev/null 2>&1
 else skip "set RUN_ZAP=1 (needs docker/podman and ghcr.io/iamenr0s/branchops(-migrate):$tag); it pulls a large image"; fi

@@ -4,6 +4,12 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Security
+
+- The OWASP ZAP baseline also scans signed in: the e2e setup creates the admin and logs in through the real form, and
+  ZAP crawls the dashboard, analytics, notifications and settings with that session (59 URLs, up from 26). The
+  spider does not submit forms, and CI checks the session is still valid afterwards.
+
 ## [0.1.4] - 2026-12-08
 
 The application is unchanged; this release pins the PostgreSQL image that `docker-compose.yml` runs.

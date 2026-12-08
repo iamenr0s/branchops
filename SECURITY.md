@@ -60,10 +60,10 @@ CI runs these on every pull request, on `main` and weekly (new advisories appear
 | semgrep | TypeScript, React, Next.js and OWASP top ten rules over `src/` |
 | gitleaks | secrets anywhere in the git history; known test fixtures are listed in `.gitleaksignore` |
 | `pnpm audit --prod` | known advisories (moderate and above) in shipped dependencies |
-| OWASP ZAP baseline | a passive scan of the unauthenticated surface (sign-in, redirects, headers, cookies) of the built image in demo mode; any alert not accepted with a reason in `.zap/rules.tsv` fails CI. Locally: `RUN_ZAP=1 scripts/security-scan.sh` |
+| OWASP ZAP baseline | passive scans of the built image in demo mode, signed out (sign-in, redirects, headers) and signed in as the admin (dashboard, analytics, notifications, settings; the spider does not submit forms); any alert not accepted with a reason in `.zap/rules.tsv` fails CI. Locally: `RUN_ZAP=1 scripts/security-scan.sh` |
 
 These find known-vulnerable packages, common coding mistakes, leaked secrets and missing browser protections. ZAP's
-baseline is passive and unauthenticated. They do not find logic flaws,
+baseline is passive: it reads responses and sends no attacks. They do not find logic flaws,
 problems in how you deploy it, or anything a second user would need to trigger. They are not a penetration test.
 
 ## Verifying the images
