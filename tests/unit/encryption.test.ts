@@ -29,6 +29,12 @@ describe("token encryption", () => {
     expect(() => decrypt(parts.join("."), "ctx", ring)).toThrow();
   });
 
+  it("rejects a truncated authentication tag", () => {
+    const parts = encrypt("secret", "ctx", ring).split(".");
+    parts[3] = Buffer.from(parts[3]!, "base64url").subarray(0, 4).toString("base64url");
+    expect(() => decrypt(parts.join("."), "ctx", ring)).toThrow();
+  });
+
   it("supports rotation: old ciphertexts decrypt, new ones use the primary key", () => {
     const legacy = encrypt("secret", "ctx", oldRing);
     expect(decrypt(legacy, "ctx", ring)).toBe("secret");

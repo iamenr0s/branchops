@@ -52,7 +52,8 @@ export function decrypt(payload: string, context: string, ring: KeyRing = defaul
   const [, keyId, iv, tag, ct] = parts as [string, string, string, string, string];
   const key = ring.keys.get(keyId);
   if (!key) throw new Error("Ciphertext was encrypted with an unknown key id");
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
+  // Pin the tag length: otherwise Node accepts a truncated tag, which makes forgeries far cheaper.
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"), { authTagLength: 16 });
   decipher.setAAD(Buffer.from(context, "utf8"));
   decipher.setAuthTag(Buffer.from(tag, "base64url"));
   return Buffer.concat([decipher.update(Buffer.from(ct, "base64url")), decipher.final()]).toString("utf8");

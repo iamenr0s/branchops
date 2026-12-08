@@ -10,6 +10,13 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
   the build, and `scripts/vuln-score.sh` prints an informational score. The 0.1.0 images had 25 (app) and 41
   (migrate) such findings. They are fixed by applying Debian security updates in the image and dropping the unused
   global npm and pnpm, which bundle a vulnerable `tar`. The migrate image now runs `prisma` directly.
+- Released images are signed keyless with cosign and carry a Trivy vulnerability attestation; [SECURITY.md](SECURITY.md)
+  shows how to verify them.
+- CI also runs semgrep (TypeScript, React, Next.js, OWASP top ten), gitleaks over the whole history and
+  `pnpm audit` on shipped dependencies, and runs weekly so new advisories surface without a code change.
+  `scripts/security-scan.sh` runs the same checks locally.
+- Decryption pins the AES-GCM authentication tag to 16 bytes instead of relying on the Node runtime to reject a
+  truncated tag (found by semgrep).
 
 ## [0.1.0] - 2026-12-07
 

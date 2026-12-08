@@ -17,7 +17,9 @@
   <a href="https://codecov.io/gh/iamenr0s/branchops"><img alt="Coverage" src="https://codecov.io/gh/iamenr0s/branchops/graph/badge.svg"></a>
   <a href="https://www.codefactor.io/repository/github/iamenr0s/branchops"><img alt="CodeFactor" src="https://www.codefactor.io/repository/github/iamenr0s/branchops/badge"></a>
   <a href="renovate.json"><img alt="Renovate" src="https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovate"></a>
+  <a href="SECURITY.md#verifying-the-images"><img alt="Images signed with cosign" src="https://img.shields.io/badge/images-signed%20with%20cosign-2f80ed?logo=sigstore&logoColor=white"></a>
   <img alt="Trivy" src="https://img.shields.io/badge/scanned%20with-Trivy-1904DA?logo=aquasecurity&logoColor=white">
+  <img alt="Semgrep" src="https://img.shields.io/badge/SAST-Semgrep-2DB1A0?logo=semgrep&logoColor=white">
 </p>
 
 <p align="center">
