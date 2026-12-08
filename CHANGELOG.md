@@ -4,20 +4,21 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-08
+
 ### Security
 
 - CI runs an OWASP ZAP baseline scan against the built image; an alert not accepted with a reason in `.zap/rules.tsv`
   fails the build (`RUN_ZAP=1 scripts/security-scan.sh` runs it locally). Responses now send
-  `Cross-Origin-Resource-Policy: same-origin`, and an e2e test checks the security headers ZAP cannot tell apart.
+  `Cross-Origin-Resource-Policy: same-origin`, and an e2e test checks the security headers ZAP cannot tell apart (#116).
 
 ### Changed
 
 - The Node base image is pinned by digest (`node:26-slim@sha256:…`), declared once and shared by every stage, so a
-  rebuild of the same commit cannot pick up a different base image. Renovate proposes digest updates.
-
+  rebuild of the same commit cannot pick up a different base image. Renovate proposes digest updates (#115).
 - The migrate image shrinks again, from 1.9 GB to about 730 MB: it now holds only the packages migrations and the seed
   load (Prisma, tsx, dotenv, pg) instead of every app and dev dependency. The build fails if pruning would pull in any
-  package that is not already in the frozen lockfile.
+  package that is not already in the frozen lockfile (#114).
 
 ## [0.1.2] - 2026-12-08
 
@@ -80,7 +81,8 @@ First tagged release: the full dashboard described in the [README](README.md), i
 - Signing in with a corrupted stored password hash that breaks scrypt's N < 2^(16·r) rule now fails the login
   instead of throwing an error (#102).
 
-[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/iamenr0s/branchops/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/iamenr0s/branchops/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/iamenr0s/branchops/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/iamenr0s/branchops/releases/tag/v0.1.0
