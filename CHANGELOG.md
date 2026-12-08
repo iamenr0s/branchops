@@ -4,11 +4,21 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-08
+
+The application is unchanged; this release pins the PostgreSQL image that `docker-compose.yml` runs.
+
+### Upgrade notes
+
+- `docker compose up -d` recreates the `db` container on the pinned image by itself. podman-compose does not: stop the
+  stack, remove only the `db` container (`podman rm branchops_db_1`, never the `pgdata` volume), then start it again.
+  Your data stays in the volume either way.
+
 ### Changed
 
 - The PostgreSQL image (`postgres:17-alpine`) is pinned by digest in `docker-compose.yml` and in CI, like the Node
   base image, and `scripts/security-scan.sh` reads it from `docker-compose.yml`. Same major version: existing data
-  volumes need no migration.
+  volumes need no migration (#118).
 
 ## [0.1.3] - 2026-12-08
 
@@ -87,7 +97,8 @@ First tagged release: the full dashboard described in the [README](README.md), i
 - Signing in with a corrupted stored password hash that breaks scrypt's N < 2^(16·r) rule now fails the login
   instead of throwing an error (#102).
 
-[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/iamenr0s/branchops/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/iamenr0s/branchops/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/iamenr0s/branchops/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/iamenr0s/branchops/compare/v0.1.0...v0.1.1
