@@ -6,7 +6,7 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [0.1.5] - 2026-12-08
 
-The application is unchanged; this release extends the security checks run against it.
+This release extends the security checks run against the application and updates one UI dependency.
 
 ### Security
 
@@ -17,6 +17,7 @@ The application is unchanged; this release extends the security checks run again
 ### Changed
 
 - Renovate merges digest updates of pinned images and actions by itself once the checks pass (#120).
+- radix-ui updated to 1.8.4 (#122).
 
 ## [0.1.4] - 2026-12-08
 
