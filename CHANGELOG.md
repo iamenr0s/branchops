@@ -4,13 +4,19 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-08
+
+### Changed
+
+- Next.js 16.5.1 (#111).
+
 ### Fixed
 
 - The migrate image shrinks from 7 GB to under 2 GB. The release build ran after the Trivy scan and copied its
   1.9 GB database (and the scan reports) into the image, so the pushed image also differed from the one scanned;
   `.dockerignore` now excludes them. Migrate is built from the dependency stage instead of the app build, and the
   `chown -R` that duplicated every file of `/app` into another layer is gone (the app image already copies with
-  `--chown`).
+  `--chown`) (#112).
 
 ## [0.1.1] - 2026-12-08
 
@@ -59,6 +65,7 @@ First tagged release: the full dashboard described in the [README](README.md), i
 - Signing in with a corrupted stored password hash that breaks scrypt's N < 2^(16·r) rule now fails the login
   instead of throwing an error (#102).
 
-[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/iamenr0s/branchops/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/iamenr0s/branchops/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/iamenr0s/branchops/releases/tag/v0.1.0
