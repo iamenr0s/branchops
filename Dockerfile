@@ -26,11 +26,24 @@ FROM deps AS build
 COPY . .
 RUN pnpm build
 
+# Only what `prisma migrate deploy` and the seed load, relinked into a fresh node_modules from the store. Pruning
+# package.json makes pnpm re-resolve, so the build fails unless every package left has an integrity hash that was
+# already in the frozen lockfile: nothing new can come in.
+FROM deps AS migrate-deps
+RUN export LC_ALL=C && grep -o 'integrity: [^,}]*' pnpm-lock.yaml | sort -u > /tmp/locked \
+  && node -e 'const fs = require("fs"), p = JSON.parse(fs.readFileSync("package.json", "utf8"));\
+    const keep = ["prisma", "tsx", "dotenv", "@prisma/client", "@prisma/adapter-pg", "pg"];\
+    for (const k of ["dependencies", "devDependencies"]) p[k] = Object.fromEntries(Object.entries(p[k]).filter(([n]) => keep.includes(n)));\
+    fs.writeFileSync("package.json", JSON.stringify(p, null, 2));' \
+  && rm -rf node_modules && pnpm install --prefer-offline --no-frozen-lockfile \
+  && grep -o 'integrity: [^,}]*' pnpm-lock.yaml | sort -u | comm -23 - /tmp/locked > /tmp/new \
+  && if [ -s /tmp/new ]; then echo "packages outside the frozen lockfile:"; cat /tmp/new; exit 1; fi
+
 # One-shot: apply migrations, then run the idempotent seed. Used by the `migrate` service in docker-compose.yml.
-# Built on `deps`, which already holds the schema, migrations, seed and generated client; the app build is not needed.
 # The global npm and pnpm are dropped: nothing runs them here, and they bundle their own (vulnerable) `tar`.
-FROM deps AS migrate
+FROM base AS migrate
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/pnpm /usr/local/bin/pnpx
+COPY --from=migrate-deps /app ./
 ENV PATH=/app/node_modules/.bin:$PATH
 USER node
 CMD ["sh", "-c", "prisma migrate deploy && prisma db seed"]

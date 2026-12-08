@@ -4,6 +4,12 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Changed
+
+- The migrate image shrinks again, from 1.9 GB to about 730 MB: it now holds only the packages migrations and the seed
+  load (Prisma, tsx, dotenv, pg) instead of every app and dev dependency. The build fails if pruning would pull in any
+  package that is not already in the frozen lockfile.
+
 ## [0.1.2] - 2026-12-08
 
 ### Changed
