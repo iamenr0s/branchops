@@ -1,10 +1,13 @@
 # syntax=docker/dockerfile:1
 # Multi-stage build: deps -> build -> (migrate | runner). The runner holds only Next's standalone output and runs as
 # the unprivileged `node` user.
-ARG NODE_VERSION=26
 ARG PNPM_VERSION=12.23.0
 
-FROM docker.io/library/node:${NODE_VERSION}-slim AS base
+# Pinned by digest (multi-arch index) so a rebuild cannot silently pick up a different image; Renovate moves the
+# digest. Every stage starts from this one line.
+FROM docker.io/library/node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS node-base
+
+FROM node-base AS base
 ARG PNPM_VERSION
 ENV NEXT_TELEMETRY_DISABLED=1
 # openssl: required by Prisma's schema engine (migrations). Node 25+ no longer ships Corepack, so install pnpm directly.
@@ -48,7 +51,7 @@ ENV PATH=/app/node_modules/.bin:$PATH
 USER node
 CMD ["sh", "-c", "prisma migrate deploy && prisma db seed"]
 
-FROM docker.io/library/node:${NODE_VERSION}-slim AS runner
+FROM node-base AS runner
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 # Debian security fixes, as in `base`; npm is removed because the server never needs it.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \

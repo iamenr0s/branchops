@@ -42,7 +42,7 @@ Demo mode is out of scope for data isolation: its data is generated, shared by e
   every response, and an origin check against cross-site requests.
 - **Least privilege.** The GitHub App asks only for the permissions its actions need
   ([docs/GITHUB_APP_SETUP.md](docs/GITHUB_APP_SETUP.md)). The container runs as the unprivileged `node` user.
-- **Supply chain.** Renovate keeps dependencies, Actions and base images current and pins Actions to commit hashes; CI
+- **Supply chain.** Renovate keeps dependencies, Actions and base images current and pins Actions to commit hashes and the Node base image to a digest; CI
   lints, type-checks, tests, builds and runs end-to-end tests on every pull request.
 
 The decisions behind these, and the risks accepted along the way, are recorded in
