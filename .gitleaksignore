@@ -1,0 +1,2 @@
+# Fake JWT in a redaction test fixture (payload {"iss":"123456"}, signature "signature_value_here").
+b6caf25ea157e34c7ab9e571e9bd2f3fe6188183:tests/unit/github-errors.test.ts:jwt:4
