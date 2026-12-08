@@ -4,6 +4,17 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-08
+
+Security release: rebuilt images with no known fixable HIGH or CRITICAL vulnerability, now signed. Upgrade by setting
+`BRANCHOPS_VERSION=0.1.1` (or leaving it at `latest`) and running `docker compose pull && docker compose up -d`
+([docs/INSTALL.md](docs/INSTALL.md) covers podman-compose).
+
+### Added
+
+- Release images are published to GHCR (`ghcr.io/iamenr0s/branchops` and `branchops-migrate`) when a release is
+  published (#104), and `docker compose` runs them by default while still able to build locally (#105).
+
 ### Security
 
 - Images are scanned with Trivy in CI and before every release push; a fixable HIGH or CRITICAL vulnerability fails
@@ -16,7 +27,7 @@ Notable changes to BranchOps. The format follows [Keep a Changelog](https://keep
   `pnpm audit` on shipped dependencies, and runs weekly so new advisories surface without a code change.
   `scripts/security-scan.sh` runs the same checks locally.
 - Decryption pins the AES-GCM authentication tag to 16 bytes instead of relying on the Node runtime to reject a
-  truncated tag (found by semgrep).
+  truncated tag (found by semgrep) (#106).
 
 ## [0.1.0] - 2026-12-07
 
@@ -40,5 +51,6 @@ First tagged release: the full dashboard described in the [README](README.md), i
 - Signing in with a corrupted stored password hash that breaks scrypt's N < 2^(16·r) rule now fails the login
   instead of throwing an error (#102).
 
-[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/iamenr0s/branchops/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/iamenr0s/branchops/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/iamenr0s/branchops/releases/tag/v0.1.0
